@@ -1,6 +1,6 @@
 import { focusCss } from "./focus";
 import { textVarsFor, textClasses, globalText, captionShown, slideTitleLook } from './textlook';
-import { hoverFor } from './palettes';
+import { hoverFor, contrast } from './palettes';
 import { scenes } from './scenes';
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
@@ -152,7 +152,7 @@ function applyTheme(cfg,{mode="dark"}={}){
     const hd=dark.header||{}; { const a=Math.max(0,Math.min(1,num(hd.bgAlpha,0))); setVar(r,"--dk-head-bg",hexOk(hd.bg)&&a>0?rgba(hd.bg,a):null); } setVar(r,"--dk-head-fg",hexOk(hd.text)?hd.text:null); setVar(r,"--dk-head-link",hexOk(hd.link)?hd.link:hexOk(hd.text)?rgba(hd.text,.72):null); setVar(r,"--dk-head-accent",hexOk(hd.accent)?hd.accent:null); }
   const t=light?lightTheme(dark):dark, r=root.style, ty=t.type||{}, fb=`"${ty.arabic||"IBM Plex Sans Arabic"}","IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif`;
   r.setProperty("--ink",t.ink); r.setProperty("--panel",t.panel); r.setProperty("--fg",t.fg); r.setProperty("--accent",t.accent);
-  r.setProperty("--site-ink",t.ink); r.setProperty("--site-panel",t.panel); r.setProperty("--site-fg",t.fg); r.setProperty("--site-accent",t.accent);
+  r.setProperty("--site-ink",t.ink); r.setProperty("--site-panel",t.panel); r.setProperty("--site-fg",t.fg); r.setProperty("--site-accent",t.accent); r.setProperty("--site-on-accent",hexOk(t.accent)&&contrast(t.accent,"#16100b")<4.5&&contrast(t.accent,"#ffffff")>contrast(t.accent,"#16100b")?"#ffffff":"#16100b");
   r.setProperty("--site-muted",rgba(t.fg,t.mutedOpacity)); r.setProperty("--site-faint",rgba(t.fg,t.lineOpacity)); r.setProperty("--site-glass",rgba(t.fg,.05));
   r.setProperty("--muted",rgba(t.fg,t.mutedOpacity)); r.setProperty("--faint",rgba(t.fg,t.lineOpacity)); r.setProperty("--glass",rgba(t.fg,.05));
   /* hover (Design → Whole look → Palettes): the palette's own, else worked out from the pop colour (palettes.js hoverFor) */

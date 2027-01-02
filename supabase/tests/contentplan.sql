@@ -25,3 +25,12 @@ select set_config('test.uid','00000000-0000-0000-0000-0000000000d4',false); sele
 select 'and adds (refused)'; insert into public.content_topics (id, data) values ('pp-y','{}');
 set role anon; select set_config('test.uid','',false); select 'visitor (refused)'; select count(*) from public.content_topics; select count(*) from public.content_setup;
 reset role;
+-- one plan per company (0038)
+set role authenticated; select set_config('test.uid','00000000-0000-0000-0000-0000000000d2',false);
+insert into public.content_setup (site, id, data) values ('bakery','main','{"divisions":[]}'); insert into public.content_topics (site, id, data) values ('bakery','pp-education-01','{"status":"idea"}');
+select 'same id on two sites: 2', count(*) from public.content_topics where id = 'pp-education-01';
+select 'same id twice on one site (refused)'; insert into public.content_topics (site, id, data) values ('bakery','pp-education-01','{}');
+select 'moving a topic to another site (refused)'; update public.content_topics set site = '' where site = 'bakery';
+select 'writer approves on a site (refused)'; update public.content_topics set data = '{"status":"approved"}' where site = 'bakery';
+select set_config('test.uid','00000000-0000-0000-0000-0000000000d4',false); select 'no Social area reads 0', count(*) from public.content_topics;
+reset role;

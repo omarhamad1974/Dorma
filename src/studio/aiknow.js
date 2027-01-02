@@ -8,6 +8,7 @@ export const KNOW_STEPS = [
   ['write', 'The AI button beside a box', 'Write with AI, anywhere in the studio'],
   ['fill', 'Fill missing content', 'Empty boxes of a page, pop-up or section'],
   ['service', 'Service texts', 'Names and descriptions of services'],
+  ['plan', 'Content plan', 'Pillars and topics suggested by the free AI'],
   ['topics', 'Article topics', 'Suggest topics, in News and articles'],
   ['article', 'Articles', 'Create an article with AI'],
   ['slides', 'Slide ideas', 'New slides for a carousel'],

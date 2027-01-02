@@ -8,15 +8,19 @@ import { Store, allowed, listSites, scheduleSave, loadSocial, scheduleSocialSave
 import { sendTarget, sendKey, findPost, findEntry, postFromPiece } from './contentsend';
 import { Admin, toast, openPanel } from './admin';
 import { confirmed } from './confirmdlg';
+import { ideaBox, resetIdeas, showPillars } from './contentideas';
 import { shownCategories, isServiceCat, topCategories, labelOf, levelMark } from './libcats';
 import { offCategories } from './serviceoff';
 import { Plan, loadPlan, saveTopic, topicLater, setupLater, putTopics, removeTopic } from './contentstore';
-import { KINDS, kindName, GOALS, STATUSES, TARGETS, divisionOf, divisionShort, pillarOf, pillarMix, cleanTopic, pieceOf, divsOf, topicTitle, newPiece, nextId, filterTopics, flagWords, pieceIssues, parsePlanFile, planImport, countRows, applyImport, exportPlan, writeContent } from './contentplan';
+import { KINDS, kindName, GOALS, STATUSES, TARGETS, divisionOf, divisionShort, pillarOf, pillarMix, cleanTopic, pieceOf, divsOf, topicTitle, newPiece, nextId, filterTopics, flagWords, pieceIssues, parsePlanFile, parsePillars, planImport, countRows, applyImport, exportPlan, writeContent } from './contentplan';
 
 const V = { view: 'topics', div: '', pillar: '', status: '', q: '', waiting: false, open: '', shown: 30, rows: null, says: [], text: '', only: '', openPieces: new Set(), redraw: null, jump: false };
 const PAGE = 30;
 const editable = () => !Admin.readOnly, approver = () => allowed('social', 'publish');
 const avoid = () => ((Store.draft || {}).ai || {}).avoid || '';
+/** This plan is another company's own (Dorma's own plan has divisions). */
+const own = () => !!Plan.setup.us;
+const us = () => (own() ? Plan.setup.us.en : 'Dorma');
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const many = (n, one, more) => n + ' ' + (n === 1 ? one : more || one + 's');
 const btn = (text, onclick, cls = '', attrs = {}) => h('button', { type: 'button', class: 'btn sm' + (cls ? ' ' + cls : ''), text, onclick, ...attrs });
@@ -41,11 +45,12 @@ const serviceName = (id) => { const c = (Store.draft.categories || []).find((x) 
 
 export function panelContentPlan(body) {
   const el = h('div', { class: 'cpl' }, h('p', { class: 'hint', text: 'Loading the content plan…' })); body.append(el);
+  resetIdeas();
   void loadPlan().then((ok) => {
     if (!el.isConnected) return;
     if (!ok) { el.textContent = ''; el.append(h('p', { class: 'cpl-say', text: Plan.missing ? 'The content plan isn\'t in the database yet. It arrives with the next update from GitHub; then reload the studio.' : 'The content plan could not be loaded, so it can\'t be shown or changed now. Reload the studio and try again.' })); return; }
     V.redraw = draw;
-    if (!Plan.topics.length && V.view === 'topics') V.view = editable() ? 'bring' : 'topics';
+    if (!Plan.topics.length && V.view === 'topics') V.view = !editable() ? 'topics' : Plan.setup.divisions.some((d) => d.pillars.length) ? 'bring' : 'divisions';
     draw();
   });
   function draw() {
@@ -53,7 +58,7 @@ export function panelContentPlan(body) {
     el.textContent = '';
     if (Plan.where === 'local') el.append(h('p', { class: 'hint', text: 'This studio saves in this browser only: the plan stays here.' }));
     if (at) { el.append(topicView(at, draw), saveLine()); return; }
-    el.append(chips('View', [['topics', 'Topics'], ...(editable() ? [['bring', 'Bring in a file']] : []), ['mix', 'The mix'], ['divisions', 'Divisions']], V.view, (k) => { V.view = k; draw(); }), saveLine());
+    el.append(chips('View', [['topics', 'Topics'], ...(editable() ? [['bring', 'Bring in a file']] : []), ['mix', 'The mix'], ['divisions', own() ? 'Company and pillars' : 'Divisions']], V.view, (k) => { V.view = k; draw(); }), saveLine());
     ({ topics: topicsView, bring: bringView, mix: mixView, divisions: divisionsView })[V.view](el, draw);
   }
 }
@@ -62,23 +67,23 @@ function saveLine() {
   const say = () => { if (was && !st.isConnected) { Plan.listeners = Plan.listeners.filter((f) => f !== say); return; } was = was || st.isConnected; st.classList.toggle('bad', Plan.status === 'error'); st.textContent = Plan.status === 'error' ? Plan.message : Plan.status === 'saving' ? 'Saving…' : ''; };
   Plan.listeners.push(say); say(); return st;
 }
-const divChips = (redraw) => chips('Division', [['', 'All'], ...Plan.setup.divisions.map((d) => [d.id, d.short])], V.div, (k) => { V.div = k; if (V.pillar && k && (pillarOf(Plan.setup, V.pillar) || { division: {} }).division.id !== k) V.pillar = ''; V.shown = PAGE; redraw(); });
-const pillarList = () => Plan.setup.divisions.filter((d) => !V.div || d.id === V.div).flatMap((d) => d.pillars.map((p) => [p.id, (V.div ? '' : d.short + ': ') + (p.name.en || p.id)]));
+const divChips = (redraw) => (Plan.setup.divisions.length < 2 ? null : chips('Division', [['', 'All'], ...Plan.setup.divisions.map((d) => [d.id, d.short])], V.div, (k) => { V.div = k; if (V.pillar && k && (pillarOf(Plan.setup, V.pillar) || { division: {} }).division.id !== k) V.pillar = ''; V.shown = PAGE; redraw(); }));
+const pillarList = () => Plan.setup.divisions.filter((d) => !V.div || d.id === V.div).flatMap((d) => d.pillars.map((p) => [p.id, (V.div || own() ? '' : d.short + ': ') + (p.name.en || p.id)]));
 
 /* ---------- topics ---------- */
 function topicsView(el, redraw) {
   const list = h('div', { class: 'cpl-list' }), q = h('input', { type: 'search', placeholder: 'Find a topic', 'aria-label': 'Find a topic', value: V.q });
   q.addEventListener('input', () => { V.q = q.value; V.shown = PAGE; show(); });
   const again = (k) => (v) => { V[k] = v; V.shown = PAGE; show(); };
-  el.append(divChips(redraw), h('div', { class: 'cpl-tools' }, q, pick('Pillar', V.pillar, [['', 'Every pillar'], ...pillarList()], again('pillar')),
+  el.append(...[divChips(redraw)].filter(Boolean), h('div', { class: 'cpl-tools' }, q, pick('Pillar', V.pillar, [['', 'Every pillar'], ...pillarList()], again('pillar')),
     pick('State', V.waiting ? 'waiting' : V.status, [['', 'Every state'], ...STATUSES, ['waiting', 'Has drafts to review']], (v) => { V.waiting = v === 'waiting'; V.status = V.waiting ? '' : v; V.shown = PAGE; show(); }),
-    editable() ? btn('＋ Add a topic', () => addTopic(redraw), 'primary') : null), list);
+    editable() ? btn('＋ Add a topic', () => addTopic(redraw), 'primary') : null), ...(editable() ? [ideaBox('topics', { div: V.div, pillar: V.pillar, services, redraw })] : []), list);
   const show = () => {
     const all = filterTopics(Plan.topics, { division: V.div, pillar: V.pillar, status: V.status, q: V.q, waiting: V.waiting }), ideas = all.filter((t) => t.status === 'idea');
     list.textContent = '';
     if (!all.length) { list.append(h('p', { class: 'cpl-say', text: Plan.topics.length ? 'No topic fits these filters.' : 'No topics yet. Open Bring in a file to get the file for your AI and bring its answer in.' })); return; }
     list.append(h('div', { class: 'cpl-row' }, h('span', { class: 'hint', text: many(all.length, 'topic') + (ideas.length ? ', ' + ideas.length + ' waiting for your yes' : '') }),
-      btn('Save these as a file', () => save('dorma-content-plan-' + today() + '.md', exportPlan(all)))));
+      btn('Save these as a file', () => save((Store.siteId || 'dorma') + '-content-plan-' + today() + '.md', exportPlan(all)))));
     all.slice(0, V.shown).forEach((t) => list.append(topicRow(t, redraw)));
     if (all.length > V.shown) list.append(btn('Show ' + Math.min(PAGE, all.length - V.shown) + ' more', () => { V.shown += PAGE; show(); }));
   };
@@ -96,7 +101,7 @@ function topicRow(t, redraw) {
 }
 async function setStatus(t, s, redraw) { const was = t.status; t.status = s; redraw(); if (!(await saveTopic(t))) { t.status = was; redraw(); toast(Plan.message); } }
 function addTopic(redraw) {
-  const d = divisionOf(Plan.setup, V.div) || Plan.setup.divisions[0], id = V.pillar || (d.pillars.find((p) => !p.hidden) || {}).id; if (!id) { toast('Add a pillar first, in Divisions'); return; }
+  const d = divisionOf(Plan.setup, V.div) || Plan.setup.divisions[0], id = V.pillar || (d.pillars.find((p) => !p.hidden) || {}).id; if (!id) { toast('Add a pillar first, in ' + (own() ? 'Company and pillars' : 'Divisions')); return; }
   const at = pillarOf(Plan.setup, id), t = cleanTopic({ division: at.division.id, pillar: id, title: { en: '', ar: '' }, formats: KINDS.map((k) => k[0]), edited: true }, nextId(Plan.topics, id));
   void putTopics([t]).then((n) => { if (n) { V.open = t.id; redraw(); } else toast(Plan.message); });
 }
@@ -125,14 +130,14 @@ function topicView(t, redraw) {
     h('div', { class: 'cpl-grid' }, listBox('Series', t.series, ';', (v) => { t.series = v; touch(); }, { ...o, hint: 'Separate with ;' }), goal, box('Audience', t.audience, (v) => { t.audience = v; touch(); }, o), box('Industry', t.industry, (v) => { t.industry = v; touch(); }, o), box('Client need', t.need, (v) => { t.need = v; touch(); }, o), box('Season', t.season, (v) => { t.season = v; touch(); }, o)),
     h('div', { class: 'field' }, h('span', { class: 'lbl-a', text: 'Also written for' }), h('div', { class: 'cpl-ticks' }, ...setup.divisions.filter((d) => d.id !== t.division).map((d) => tick(d.short, t.also.includes(d.id), (on) => { flip(t.also, d.id, on); })))),
     h('div', { class: 'field' }, h('span', { class: 'lbl-a', text: 'Formats' }), h('div', { class: 'cpl-ticks' }, ...KINDS.map(([k, l]) => tick(l, t.formats.includes(k), (on) => flip(t.formats, k, on))))),
-    box('What Dorma has to supply', t.needs, (v) => { t.needs = v; touch(); }, { ...o, rows: 2 }), box('Sources', t.sources, (v) => { t.sources = v; touch(); }, { ...o, rows: 2 })));
+    box('What ' + us() + ' has to supply', t.needs, (v) => { t.needs = v; touch(); }, { ...o, rows: 2 }), box('Sources', t.sources, (v) => { t.sources = v; touch(); }, { ...o, rows: 2 })));
   idea.open = !t.pieces.length; el.append(idea, box('Notes for the team', t.notes, (v) => { t.notes = v; topicLater(t); }, { rows: 2, off: !editable() }));
 
   /* what is written, one group per division */
   divsOf(t).forEach((d) => {
     const mine = KINDS.map(([k]) => pieceOf(t, d, k)).filter(Boolean), words = flagWords(setup, d, avoid()), ready = mine.filter((p) => p.status === 'draft' && !pieceIssues(p, words).stop.length), left = KINDS.filter(([k]) => !pieceOf(t, d, k));
     const D = divisionOf(setup, d), x = t.extra[d];
-    el.append(h('div', { class: 'cpl-div' }, h('h3', { text: 'For ' + (D ? D.short : d) }), h('div', { class: 'cpl-row' },
+    el.append(h('div', { class: 'cpl-div' }, h('h3', { text: own() ? 'The texts' : 'For ' + (D ? D.short : d) }), h('div', { class: 'cpl-row' },
       ready.length > 1 && approver() && editable() ? btn('Approve all ' + ready.length + ' that are complete', () => void approve(t, ready, redraw), 'primary') : null,
       mine.length ? btn('Copy as text', () => { void navigator.clipboard.writeText(writeContent(t, d)).then(() => toast('Copied'), () => toast('Could not copy')); }) : null,
       editable() && left.length ? pick('Add a text', '', [['', '＋ Write one by hand'], ...left], (k) => { if (!k) return; const p = newPiece(d, k); t.pieces.push(p); V.openPieces.add(t.id + d + k); topicLater(t); redraw(); }) : null)));
@@ -178,9 +183,9 @@ function sendRow(t, p, go, redraw) {
   if (p.sent) go.append(h('span', { class: 'hint', text: 'Sent on ' + p.sent.at }));
   const mark = async (ref) => { p.sent = { ref, at: today() }; if (!(await saveTopic(t))) toast(Plan.message); redraw(); };
   if (to === 'article') {
-    // News and articles here belongs to Dorma's main website; a division with its own website can't send there yet.
+    // an article goes to the website the studio is open on; a division of another website is sent from that one.
     const D = divisionOf(Plan.setup, p.div);
-    if (Store.siteId || !D || D.site) { go.append(h('span', { class: 'hint', text: 'This division has its own website; sending articles there is not built yet.' })); return; }
+    if (!D || (D.site || '') !== (Store.siteId || '')) { go.append(h('span', { class: 'hint', text: 'This division has its own website. Open that site\'s studio: its Content plan can take these topics over (Company and pillars), and sends the article there.' })); return; }
     go.append(btn('Make a draft article', async () => {
       const cfg = Store.draft;
       if (findPost(cfg.posts, t, p)) { toast('Already in News and articles.'); return; }
@@ -190,6 +195,7 @@ function sendRow(t, p, go, redraw) {
     }, 'primary'), btn('Open News and articles', () => openPanel('blog'), 'ghost'));
     return;
   }
+  if (Store.siteId) { go.append(btn('Copy the text', () => { void navigator.clipboard.writeText([p.data.text.en, p.data.text.ar].filter(Boolean).join('\n\n')).then(() => toast('Copied'), () => toast('Could not copy')); }), h('span', { class: 'hint', text: 'The Social calendar is in Dorma\'s studio for now.' })); return; }
   const day = h('input', { type: 'date', value: today(), 'aria-label': 'Day in the calendar' });
   go.append(day, btn('Add to the calendar', async () => {
     await loadSocial();
@@ -209,6 +215,7 @@ function bringView(el, redraw) {
   const file = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', multiple: true, 'aria-label': 'Choose the files', class: 'cpl-file' }), area = h('textarea', { rows: 5, 'aria-label': 'Or paste the answer here', placeholder: 'Or paste the answer here', dir: 'auto' }), out = h('div', { class: 'cpl-out', 'aria-live': 'polite', tabindex: '-1' }), say = h('p', { class: 'cpl-say', role: 'status' });
   area.value = V.text; area.addEventListener('input', () => { V.text = area.value; });
   const read = (texts) => {
+    const pl = texts.flatMap(({ text }) => parsePillars(text)); if (pl.length) { V.text = ''; V.view = 'divisions'; showPillars(V.div || Plan.setup.divisions[0].id, pl, 'your file'); redraw(); return; }
     const all = { topics: [], contents: [] }; V.says = [];
     texts.forEach(({ name, text }) => { const p = parsePlanFile(text); all.topics.push(...p.topics); all.contents.push(...p.contents); p.problems.forEach((x) => V.says.push((name ? name + ': ' : '') + x)); });
     V.rows = planImport(Plan.setup, Plan.topics, all, { services: services().map((c) => c.id), avoid: avoid() }); found();
@@ -224,7 +231,7 @@ function bringView(el, redraw) {
   });
   const waiting = Plan.topics.filter((t) => t.status === 'approved' && !t.pieces.length).length;
   el.append(h('section', { class: 'card-a' }, h('h2', { text: '1. The file for your AI' }), h('p', { class: 'hint', text: 'Holds the rules, pillars, services with their references and sentences, the approved wording and what is already in the plan. Give it to ChatGPT, Claude or another AI and follow the steps at its top. Make it again after you approve topics: it then lists the ones to write.' }), waiting ? h('p', { text: many(waiting, 'approved topic') + (waiting === 1 ? ' is' : ' are') + ' waiting for content.' }) : null,
-    h('div', { class: 'cpl-row' }, pick('For', V.only, [['', 'Both divisions'], ...Plan.setup.divisions.map((d) => [d.id, d.short + ' only'])], (v) => { V.only = v; }), btn('Make the file', async () => { const m = await import('./contentbrief'); save('dorma-content-generator-' + (V.only ? V.only + '-' : '') + today() + '.md', m.generatorFile(Store.draft, Plan.setup, Plan.topics, { only: V.only, today: today() })); toast('File saved'); }, 'primary'))),
+    h('div', { class: 'cpl-row' }, own() ? null : pick('For', V.only, [['', 'Both divisions'], ...Plan.setup.divisions.map((d) => [d.id, d.short + ' only'])], (v) => { V.only = v; }), btn('Make the file', async () => { const m = await import('./contentbrief'); save((Store.siteId || 'dorma') + '-content-generator-' + (V.only ? V.only + '-' : '') + today() + '.md', m.generatorFile(Store.draft, Plan.setup, Plan.topics, { only: V.only, today: today() })); toast('File saved'); }, 'primary'))),
   h('section', { class: 'card-a' }, h('h2', { text: '2. Bring in its answer' }), h('p', { class: 'hint', text: 'One or more .md files, or paste the text. You see what will come in before anything is saved. Everything enters as a draft, and what you approved is never changed.' }),
     h('div', { class: 'cpl-row' }, h('label', { class: 'btn sm primary cpl-pick' }, 'Choose files', file)), say, area, h('div', { class: 'cpl-row' }, btn('Read the text', () => { if (area.value.trim()) read([{ name: '', text: area.value }]); else toast('Paste the answer first'); }))), out);
   const show = () => {
@@ -249,10 +256,10 @@ function bringView(el, redraw) {
 
 /* ---------- the mix ---------- */
 function mixView(el, redraw) {
-  el.append(divChips(redraw), h('p', { class: 'hint', text: 'How many topics each pillar should get in three months, from its share and the monthly target, against what is in the plan now. Tap a pillar to see its topics.' }));
+  el.append(...[divChips(redraw)].filter(Boolean), h('p', { class: 'hint', text: 'How many topics each pillar should get in three months, from its share and the monthly target, against what is in the plan now. Tap a pillar to see its topics.' }));
   Plan.setup.divisions.filter((d) => !V.div || d.id === V.div).forEach((d) => {
     const rows = pillarMix(Plan.setup, Plan.topics, d.id);
-    el.append(h('section', { class: 'card-a' }, h('h2', { text: d.short }), h('p', { class: 'hint', text: 'Every month: ' + TARGETS.map(([k, l]) => d.targets[k] + ' ' + l.replace(/^New /, '').replace(/^(?!LinkedIn|Facebook)./, (c) => c.toLowerCase())).join(', ') + '. Change them in Divisions.' }),
+    el.append(h('section', { class: 'card-a' }, h('h2', { text: d.short }), h('p', { class: 'hint', text: 'Every month: ' + TARGETS.map(([k, l]) => d.targets[k] + ' ' + l.replace(/^New /, '').replace(/^(?!LinkedIn|Facebook)./, (c) => c.toLowerCase())).join(', ') + '. Change them in ' + (own() ? 'Company and pillars' : 'Divisions') + '.' }),
       h('div', { class: 'cpl-mix' }, ...rows.map((r) => { const have = r.approved + r.ideas, w = (n) => Math.min(100, r.want ? (n / r.want) * 100 : n ? 100 : 0);
         return h('button', { type: 'button', class: 'cpl-mixrow', onclick: () => { V.pillar = r.pillar.id; V.div = d.id; V.status = ''; V.waiting = false; V.q = ''; V.view = 'topics'; redraw(); } }, h('span', { class: 'cpl-w' }, h('b', { text: r.pillar.name.en }), h('small', { text: r.pillar.share + '% · ' + r.approved + ' approved, ' + many(r.ideas, 'idea') + (r.want > have ? ', ' + (r.want - have) + ' more to find' : '') })),
           h('span', { class: 'cpl-bar', 'aria-hidden': 'true' }, h('i', { class: 'idea', style: 'width:' + w(have) + '%' }), h('i', { style: 'width:' + w(r.approved) + '%' })), h('span', { class: 'cpl-n', text: have + ' of ' + r.want })); }))));
@@ -264,20 +271,22 @@ let SITES = null;
 function divisionsView(el, redraw) {
   const s = Plan.setup, off = !editable(), o = { off }, D = Store.draft;
   if (!SITES) void listSites().then((l) => { SITES = l; if (el.isConnected && V.view === 'divisions' && !V.open && !el.contains(document.activeElement)) redraw(); }, () => { SITES = []; });
-  el.append(h('p', { class: 'hint', text: 'Who owns the content, how each one speaks and what it may claim. All of it goes into the file for the AI. Nothing here changes a website.' }));
+  el.append(h('p', { class: 'hint', text: own() ? 'What this company writes about and how it speaks. Boxes left empty follow its company fact sheet. Nothing here changes the website.' : 'Who owns the content, how each one speaks and what it may claim. All of it goes into the file for the AI. Nothing here changes a website.' }));
   s.divisions.forEach((d) => {
     const set = (k) => (v) => { d[k] = v; setupLater(); }, total = h('p', { class: 'hint' }), say = () => { const n = d.pillars.filter((p) => !p.hidden).reduce((a, p) => a + p.share, 0); total.textContent = n === 100 ? 'The shares add up to 100%.' : 'The shares add up to ' + n + '%. They work as proportions, but 100% is easier to read.'; total.classList.toggle('cpl-bad', n !== 100); }; say();
     const sites = [['', 'Dorma\'s main website'], ...(SITES || []).map((x) => [x.id, x.name + (x.hasLive ? '' : ' (not published)')])]; if (d.site && !sites.some((x) => x[0] === d.site)) sites.push([d.site, d.site]);
     const roots = topCategories(D).filter((c) => c.kind === 'service').map((c) => [c.id, labelOf(c)]);
     const choose = (label, sel) => { sel.disabled = off; return h('div', { class: 'field' }, h('span', { class: 'lbl-a', text: label }), sel); };
-    el.append(h('section', { class: 'card-a' }, h('h2', { text: d.short }), pair('Name', d.name, setupLater, o),
-      h('div', { class: 'cpl-grid' }, box('Short name in the studio', d.short, set('short'), o), choose('Its website', pick('Its website', d.site, sites, set('site'))), choose('Its services in the tree', pick('Its services in the tree', d.root, [['', 'Not set'], ...roots], set('root')))),
-      box('Who reads it', d.readers, set('readers'), { ...o, rows: 2 }), box('Voice', d.voice, set('voice'), { ...o, rows: 2 }), box('What it may claim', d.may, set('may'), { ...o, rows: 2 }), box('What it must never claim', d.never, set('never'), { ...o, rows: 2 }), box('Usual call to action', d.cta, set('cta'), o),
+    /* another company's own plan opens on its pillars: they come first there */
+    const voice = () => [box('Who reads it', d.readers, set('readers'), { ...o, rows: 2 }), box('Voice', d.voice, set('voice'), { ...o, rows: 2 }), box('What it may claim', d.may, set('may'), { ...o, rows: 2 }), box('What it must never claim', d.never, set('never'), { ...o, rows: 2 }), box('Usual call to action', d.cta, set('cta'), o),
       box('Words to warn about', d.flags, set('flags'), { ...o, hint: 'Separate with commas. A text that uses one shows a note before you approve it.' }),
-      h('h3', { text: 'Every month' }), h('div', { class: 'cpl-grid tight' }, ...TARGETS.map(([k, l]) => box(l, d.targets[k], (v) => { d.targets[k] = Math.max(0, Math.round(+v || 0)); setupLater(); }, { ...o, type: 'number' }))),
-      h('h3', { text: 'Pillars' }), total, ...d.pillars.map((p) => pillarBox(d, p, off, say, redraw)), off ? null : btn('＋ Add a pillar', () => { const start = (d.pillars[0] || { id: d.id + '-' }).id.split('-')[0] + '-pillar-'; let n = 1; while (pillarOf(s, start + n)) n++; d.pillars.push({ id: start + n, name: { en: 'New pillar', ar: '' }, share: 0, about: '', series: [], hidden: false }); V.newPillar = start + n; setupLater(); redraw(); })));
+      h('h3', { text: 'Every month' }), h('div', { class: 'cpl-grid tight' }, ...TARGETS.map(([k, l]) => box(l, d.targets[k], (v) => { d.targets[k] = Math.max(0, Math.round(+v || 0)); setupLater(); }, { ...o, type: 'number' })))];
+    const pillars = () => [h('h3', { text: 'Pillars' }), d.pillars.length ? total : h('p', { class: 'hint', text: 'No pillars yet. Pillars are the lasting themes this company writes about; every topic belongs to one.' }), off ? null : ideaBox('pillars', { div: d.id, services, redraw, sites: SITES || [] }), ...d.pillars.map((p) => pillarBox(d, p, off, say, redraw)), off ? null : btn('＋ Add a pillar', () => { const start = (d.pillars[0] || { id: d.id + '-' }).id.split('-')[0] + '-pillar-'; let n = 1; while (pillarOf(s, start + n)) n++; d.pillars.push({ id: start + n, name: { en: 'New pillar', ar: '' }, share: 0, about: '', series: [], hidden: false }); V.newPillar = start + n; setupLater(); redraw(); })];
+    el.append(h('section', { class: 'card-a' }, h('h2', { text: d.short }), pair('Name', d.name, setupLater, o),
+      h('div', { class: 'cpl-grid' }, box('Short name in the studio', d.short, set('short'), o), ...(own() ? [] : [choose('Its website', pick('Its website', d.site, sites, set('site'))), choose('Its services in the tree', pick('Its services in the tree', d.root, [['', 'Not set'], ...roots], set('root')))])),
+      ...(own() ? [...pillars(), ...voice()] : [...voice(), ...pillars()])));
   });
-  el.append(h('section', { class: 'card-a' }, h('h2', { text: 'For every division' }), box('About Dorma, for the AI', s.about, (v) => { s.about = v; setupLater(); }, { ...o, rows: 5, hint: 'Leave empty to use About in Writing help → AI writer.' }), box('Rules for the AI', s.rules, (v) => { s.rules = v; setupLater(); }, { ...o, rows: 4, hint: 'One rule per line.' }), box('Words to warn about', s.flags, (v) => { s.flags = v; setupLater(); }, { ...o, hint: 'Separate with commas. The words to avoid from the AI writer are added by themselves.' })));
+  el.append(h('section', { class: 'card-a' }, h('h2', { text: own() ? 'For every text' : 'For every division' }), box('About ' + us() + ', for the AI', s.about, (v) => { s.about = v; setupLater(); }, { ...o, rows: 5, hint: 'Leave empty to use About in Writing help → AI writer.' }), box('Rules for the AI', s.rules, (v) => { s.rules = v; setupLater(); }, { ...o, rows: 4, hint: 'One rule per line.' }), box('Words to warn about', s.flags, (v) => { s.flags = v; setupLater(); }, { ...o, hint: 'Separate with commas. The words to avoid from the AI writer are added by themselves.' })));
 }
 function pillarBox(d, p, off, say, redraw) {
   const o = { off }, used = Plan.topics.filter((t) => t.pillar === p.id).length, share = h('span', { class: 'hint', text: p.share + '%' });
