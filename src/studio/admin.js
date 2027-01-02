@@ -21,6 +21,7 @@ import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotli
 import { Store, Social, loadSocial, scheduleSocialSave, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite, filesOnOtherSites, DormaLib } from './store';
 import { takeFile, takenFrom, fromDorma, storedFiles } from './sharedlib';
 import { SYSTEM_NAME, SYSTEM_TABS, isSystem } from './dormax';
+import { followDormaX } from './fromsystempanel';
 import { sharing, dormaView, readDorma, dormaFoldersCard, sourceSwitch, dormaWait } from './sharedlibpanel';
 import { boardOnlyPerms, loginName, panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
@@ -339,7 +340,7 @@ async function renderAdmin(){
   Store.onConflict=()=>{ updateTop(); askDraftConflict({done:m=>{ toast(m); void renderAdmin(); }}); };
   Store.onRemote=()=>{ void renderAdmin(); }; // the banner (drawNotice) says where the newer draft came from
   Store.onNotice=()=>{ drawNotice(); updateTop(); };
-  startDraftWatch();
+  startDraftWatch(); void followDormaX(); // texts of Dorma X that changed since (fromsystempanel.js)
   watchStudioVersion(()=>{ Admin.newerStudio=true; drawNotice(); });
   if (!tabOk(Admin.panel)) Admin.panel=firstTab();
   side.append(h("div",{class:"adm-ws"}),h("div",{class:"adm-areas"}));

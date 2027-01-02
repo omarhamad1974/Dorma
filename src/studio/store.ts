@@ -833,6 +833,24 @@ export async function readSystem(): Promise<Config | null> {
   if (Store.mode !== 'db') { const r = localSites()[SYSTEM_ID]; return r ? (r.draft as Config) : null; }
   const { data } = await db().from('sites').select('draft').eq('id', SYSTEM_ID).maybeSingle(); return data ? (data.draft as Config) : null;
 }
+/** Dorma X as another site reads it (fromsystem.js). src null and no error = it is not set up yet. */
+export const SysLib = { src: null as Config | null, at: 0, error: '' };
+export async function loadSystem(force = false): Promise<Config | null> {
+  if (!Store.siteId || isSystem(Store.siteId)) return null;
+  if (!force && SysLib.at && Date.now() - SysLib.at < 60000) return SysLib.src;
+  try {
+    if (Store.mode === 'db') { const { data, error } = await db().from('sites').select('draft').eq('id', SYSTEM_ID).maybeSingle(); if (error) throw error; SysLib.src = data ? (data.draft as Config) : null; }
+    else SysLib.src = await readSystem();
+    SysLib.at = Date.now(); SysLib.error = '';
+  } catch { SysLib.error = 'Dorma X can’t be reached now.'; }
+  return SysLib.src;
+}
+/** The services and folders of every website, for "who uses what" in Dorma X. null = it could not be read. */
+export async function siteCategories(): Promise<{ name: string; categories: Config[] }[] | null> {
+  if (Store.mode !== 'db') return Object.entries(localSites()).filter(([id]) => !isSystem(id)).map(([id, r]) => ({ name: r.name || id, categories: (r.draft as Config)?.categories || [] }));
+  const { data, error } = await db().from('sites').select('id, name, categories:draft->categories'); if (error) return null;
+  return ((data || []) as unknown as Config[]).filter((r) => !isSystem(String(r.id))).map((r) => ({ name: String(r.name || r.id), categories: Array.isArray(r.categories) ? r.categories : [] }));
+}
 export async function renameSite(id: string, name: string): Promise<boolean> {
   if (Store.mode === 'db') { const { error } = await db().from('sites').update({ name }).eq('id', id); return !error; }
   const all = localSites(); if (!all[id]) return false; all[id].name = name; LS.set(SITES_KEY, all); return true;
@@ -929,14 +947,14 @@ export function loadDormaLib(force = false): Promise<boolean> {
   dormaLibRun = run().finally(() => { dormaLibRun = null; });
   return dormaLibRun;
 }
-/** Which of Dorma's stored files other sites show, in their draft, their live copy or the one before it. null = it could not be checked. */
+/** Which stored files of Dorma (or Dorma X) other sites show, in their draft, their live copy or the one before it. null = it could not be checked. */
 export async function filesOnOtherSites(files: string[]): Promise<Map<string, string[]> | null> {
-  if (Store.siteId || !files.length) return new Map();
-  if (Store.mode !== 'db') return usedElsewhere(files, Object.values(localSites()).map((r) => ({ name: r.name, media: [r.draft, r.live, r.prev].map((c) => (c as Config | null)?.media) })));
+  const sys = isSystem(Store.siteId); if ((Store.siteId && !sys) || !files.length) return new Map();
+  if (Store.mode !== 'db') return usedElsewhere(files, Object.entries(localSites()).filter(([id]) => id !== Store.siteId).map(([, r]) => r).map((r) => ({ name: r.name, media: [r.draft, r.live, r.prev].map((c) => (c as Config | null)?.media) })));
   try {
     const { data, error } = await db().from('sites').select('id, name, draft:draft->media, live:live->media, prev:prev_live->media');
     if (error) return null;
-    return usedElsewhere(files, ((data || []) as unknown as Record<string, unknown>[]).map((r) => ({ name: String(r.name || r.id), media: [r.draft, r.live, r.prev] })));
+    return usedElsewhere(files, ((data || []) as unknown as Record<string, unknown>[]).filter((r) => r.id !== Store.siteId).map((r) => ({ name: String(r.name || r.id), media: [r.draft, r.live, r.prev] })));
   } catch { return null; }
 }
 
