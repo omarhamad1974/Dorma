@@ -1,6 +1,8 @@
 /* Builds the Gemini request for the studio's "Write with AI" and reads its answer.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
 // @ts-ignore (Deno wants the extension)
+import { arabicStyle } from './arabicstyle.ts';
+// @ts-ignore (Deno wants the extension)
 import { callIt, whoIs, whoFor, arabicName, sheetBlock, type Company } from './company.ts';
 
 export type Lang = 'en' | 'ar';
@@ -256,6 +258,7 @@ export function systemPrompt(r: WriteRequest): string {
     'ARABIC. Modern Standard Arabic that reads naturally to business readers. Never translate word for word: say the same thing the way an Arabic copywriter would. ' +
       (arabicName(r.company) ? arabicName(r.company) + ' ' : '') + 'Keep the same meaning, facts and length as the English.',
   ];
+  if (r.langs.includes('ar')) rules.push(arabicStyle());
   const len = sized(r) ? wordsRule(r.words, r.action === 'translate' ? r.langs.filter((l) => l !== r.from) : r.langs) : '';
   const style = tuneRules(resize(r) || len ? { ...r.tune, length: undefined, words: undefined } : r.tune, r.field.kind, r.langs);
   if (style.length) rules.push('STYLE (the editor\'s choices for this text; they override the general voice above):\n- ' + style.join('\n- '));
@@ -462,6 +465,7 @@ export function batchSystem(r: BatchRequest): string {
     'NEVER add, drop or change facts, clients, results or claims. Do not explain, do not add notes, do not answer questions in the text: only translate.',
     'A box that is only a name or a code is returned unchanged.',
     `The placeholder ${GAP}, or any other "[To be supplied …]", is always written ${GAP_AR}.`,
+    arabicStyle(),
   ];
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);

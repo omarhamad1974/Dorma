@@ -3,6 +3,8 @@
    from the service's own reference (brief, notes, links) and the house rules.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
 // @ts-ignore Deno needs the .ts ending; the studio's TypeScript check (which also reads this file for the tests) doesn't allow it
+import { arabicStyle } from './arabicstyle.ts';
+// @ts-ignore (Deno wants the extension)
 import { whoFor, arabicName, sheetBlock, type Company } from './company.ts';
 // @ts-ignore (Deno wants the extension)
 import { cut, cleanUrls, cleanTune, tuneRules, factsRule, generalRule, svcRefRule, refLines, tidy, LIMITS, type RefPage, type Tune } from './prompt.ts';
@@ -62,6 +64,7 @@ export function serviceSystem(r: SvcRequest): string {
     'VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Lead with a concrete customer need, explain the service and give one practical example. ' +
       'No hype, no clichés, no emojis, no hashtags, no exclamation marks.',
     'ARABIC. Write the Arabic for Arabic readers (natural Modern Standard Arabic), not a word-for-word translation of the English; both say the same thing and the same facts.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''),
+    arabicStyle(),
   ];
   const style = tuneRules({ ...r.tune, length: undefined, words: undefined }, 'area', ['en', 'ar']); // the word counts below set the length
   if (style.length) rules.push('STYLE (the editor\'s choices):\n- ' + style.join('\n- '));

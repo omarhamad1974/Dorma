@@ -3,6 +3,8 @@
    related services for its buttons, chosen only from the site's own list. The studio picks the pictures.
    action "slideIdeas"; one use per press. Pure code (no Deno or network), so it runs in the edge function and in vitest alike. */
 // @ts-ignore Deno needs the .ts ending; the studio's TypeScript check (which also reads this file for the tests) doesn't allow it
+import { arabicStyle } from './arabicstyle.ts';
+// @ts-ignore (Deno wants the extension)
 import { whoFor, arabicName, sheetBlock, type Company } from './company.ts';
 // @ts-ignore (Deno wants the extension)
 import { cut, factsRule, generalRule, svcRefRule, tidy, LIMITS } from './prompt.ts';
@@ -70,6 +72,7 @@ export function slideIdeasSystem(r: SlideIdeasRequest): string {
   if (r.arabic) rules.push('ARABIC. Natural Modern Standard Arabic for Arabic readers, not a word-for-word translation; both languages say the same thing.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''));
   if (r.now.length) rules.push('Match the tone of the slides the carousel already has, and never repeat or reword one of them.');
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
+  if (r.arabic) rules.push(arabicStyle());
   if (r.arabic && r.arabicNotes) rules.push(`ARABIC NOTES from the editor: ${r.arabicNotes}`);
   if (r.glossary) rules.push(r.glossary);
   if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
