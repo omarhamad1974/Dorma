@@ -303,6 +303,8 @@ export function panelSites(body) {
     body.append(dormaXCard(async (again) => { if (again) { await refresh(); switcherSites = null; } redraw(); }));
     const ph = isSystem(Store.siteId) ? null : placeholdersCard(); if (ph) body.append(ph);
     body.append(sitesCard(redraw));
+    if (!isSystem(Store.siteId) && (Store.isOwner || Store.mode === 'local')) body.append(card('New site from a plan', h('p', { class: 'adm-intro', text: 'Answer one list of questions about a company, here or in a file you fill in outside, and get a whole draft website.' }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: 'Start from a plan', onclick: async () => { const [m, a] = await Promise.all([import('./sitemakerpanel'), import('./admin')]); m.startPlan(); a.openPanel('davinci'); } }))));
     if (!Store.siteId && (Store.isOwner || Store.mode === 'local')) body.append(fromFileCard({ taken: () => (SP.sites || []).map((s) => s.id), save: (id, name, kind, kit, cfg) => saveNew(id, name, kind, kit, normalize(cfg), true), studioUrl, done: async () => { await refresh(); switcherSites = null; redraw(); } }));
     if (!isSystem(Store.siteId)) body.append(kitsCard(redraw));
   };

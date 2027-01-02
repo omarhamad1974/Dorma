@@ -324,6 +324,15 @@ One press gives **one page** a whole look, built from settings the site already 
 - For a Work page, choose at least three pictures of real projects under *What real things may it show?*: add one or more **labels**, one or more **folders**, or **Pick pictures one by one**. The pictures that will show (up to 12) appear below; press × on any that is not a real project and the next one comes in.
 - It is free: the studio's own rules, with no AI.
 
+#### Start from a plan: for another company, or from a file
+- On the same card press **Start from a plan** (also under **Site care → Other sites → New site from a plan**). One list of questions covers the whole website: company, contact, branches, look, services, projects, articles, mission and values, numbers, questions and answers, notes. Only the company's name and one service are needed; what you leave empty is left out of the site.
+- **Fill it in here:** open a part and type. Your answers stay in this browser until you press **Clear the plan**.
+- **Or fill it in outside:** press **Save the blank template (.md)** or **(.json)**. Both hold the same questions, with notes for whoever fills them in. Give the file to ChatGPT or Claude together with what you know about the company, then press **Bring in a file**, or **Paste it instead** and paste the answer. You see what was found before anything changes: **Add it to this plan** or **Use only this file**, and **Undo the last change from a file**. A company fact sheet works here too.
+- **Services with the same name as in Dorma X** bring its texts and pictures and follow it. What the plan says itself wins. Under **Same service in Dorma X** you can point to one with another name, or choose **None**.
+- The notes at the bottom say what is still needed (**First**) and what you can go on without.
+- **Show three home pages**, pick one, look over the pages and press **Build**. You get a separate draft site with a page per service, a Projects page, an Articles page (the blog) and the questions on the contact page. An article with a title but no text waits in Blog, hidden. Nothing is live until you publish that site.
+- Add pictures in the new site's studio: a plan holds words only. For another company, 3D objects that carry Dorma's own print are never used.
+
 ### Da Vinci: new designs made for you (Design → Da Vinci)
 Makes new things with your own colours, words and pictures, three at a time. Nothing changes on the site until you use one.
 - **What to make:** a **section**, a **carousel**, a **flow**, a **whole page** or a **page style** (a whole look for a page you have). For a section also say what it is for: **An opening**, **Services or cards**, **Words and a picture**, **Pictures**, **Get in touch** or **An offer**.

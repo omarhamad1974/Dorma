@@ -4,7 +4,7 @@
    touched. The rules are in sitemaker.js; no AI is used here. */
 import './sitemakerpanel.css';
 import { h, plain } from './core';
-import { Store, media, ownsMediaPath, normalize, listSites, createSite } from './store';
+import { SysLib, loadSystem, Store, media, ownsMediaPath, normalize, listSites, createSite } from './store';
 import { card, toast, libBrowser, mediaThumb, IC } from './admin';
 import { openDesignPicker } from './designpicker';
 import { makeOwnCopies } from './libtools';
@@ -20,11 +20,19 @@ import { ALL, canJoin, companyOf, switchRoot, switchDepth, WORK_MIN, WORK_MAX, G
 import { withTaste, homeParts } from './taste';
 import { rating } from './tasteui';
 import { myHomes } from './davincikeep';
+import { planBrief, planLeft, planRows, planSource, makeFromPlan } from './siteplan';
+import { keptPlan, planStep } from './siteplanpanel';
 
 /** What has been answered so far; it survives redraws while the studio is open. */
-const blank = () => ({ step: 'start', brief: null, homes: [], home: null, pages: [], id: '', idEdited: false, taken: [], made: '', madeName: '', busy: '', error: '', auto: null, picks: {}, picking: false, share: true });
+const blank = () => ({ step: 'start', brief: null, homes: [], home: null, pages: [], id: '', idEdited: false, taken: [], made: '', madeName: '', busy: '', error: '', auto: null, picks: {}, picking: false, share: true, plan: null, src: null });
 let W = blank(), SEEN = new Set(), SEED = 0, PICK = null;
 const may = () => Store.isOwner || Store.mode === 'local';
+/* plan = the answers of a plan (siteplan.js); src = the site made from it that everything below starts from, instead of this one */
+const source = () => W.src || Store.draft;
+const makeSite = (b, home, o) => (W.plan ? makeFromPlan(source(), b, home, W.plan, o) : buildWebsite(source(), b, home, o));
+const PLAN_STEPS = [['plan', 'The plan'], ['pages', 'The pages'], ['done', 'Your site']];
+/** Opens the card at the plan (Site care → Other sites). */
+export function startPlan() { W = { ...blank(), step: 'plan' }; }
 const STEPS = [['style', 'The style'], ['brief', 'The brief'], ['pages', 'The pages'], ['done', 'Your site']];
 
 /* ---------- small fields ---------- */
@@ -47,15 +55,24 @@ export function websiteCard(after = () => {}) {
   const box = h('div', { class: 'stm' }), draw = () => box.replaceChildren(view(draw)); draw(); return box;
 }
 function view(draw) {
-  const D = Store.draft;
+  const D = source();
   if (W.step === 'start') {
     const roots = rootsFor(D);
     return card('Make a whole website', h('p', { class: 'adm-intro', text: 'Choose a style, answer a short brief, pick one of three home pages, and Da Vinci builds every page in that look, in English and Arabic. It becomes a separate site, as a draft: this site does not change, and nobody sees the new one until you publish it.' }),
       may() ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', disabled: roots.length ? null : true, text: 'Choose the style', onclick: () => { const brief = briefFrom(D, (roots.find((r) => /agency/.test(r.id)) || roots[0]).id); W = { ...blank(), step: 'style', brief, auto: { name: { ...brief.name }, line: { ...brief.line }, audience: { ...brief.audience } } }; draw(); } })) : h('p', { class: 'hint', text: 'Only the owner can make new sites.' }),
-      may() && !roots.length ? h('p', { class: 'hint', text: 'Add your services first (Pages and content → Services and categories): the pages are made from them.' }) : null);
+      may() && !roots.length ? h('p', { class: 'hint', text: 'Choose the style makes the pages from the services of this site: add them first (Pages and content → Services and categories).' }) : null,
+      may() ? h('div', { class: 'stm-door' }, h('b', { text: 'For another company, or from a file' }), h('p', { class: 'stm-note', text: 'Write one plan: the company, its services, projects, articles and look. Fill it in here, or save it as a file, fill it in outside, for example with ChatGPT, and bring it back.' }),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', text: keptPlan() ? 'Go on with your plan' : 'Start from a plan', onclick: () => { startPlan(); draw(); } }))) : null);
   }
-  const at = STEPS.findIndex((s) => s[0] === W.step), bar = h('ol', { class: 'stm-steps' }, ...STEPS.map(([, l], i) => h('li', { class: i === at ? 'on' : i < at ? 'done' : '', 'aria-current': i === at ? 'step' : null, text: l })));
-  return card('Make a whole website', bar, W.step === 'style' ? styleStep(D, draw) : W.step === 'brief' ? briefStep(D, draw) : W.step === 'pages' ? pagesStep(D, draw) : doneStep(draw));
+  const list = W.plan || W.step === 'plan' ? PLAN_STEPS : STEPS, at = list.findIndex((s) => s[0] === W.step), bar = h('ol', { class: 'stm-steps' }, ...list.map(([, l], i) => h('li', { class: i === at ? 'on' : i < at ? 'done' : '', 'aria-current': i === at ? 'step' : null, text: l })));
+  return card('Make a whole website', bar, W.step === 'plan' ? planStep({ ui: { text, select, chips, colour, field }, cancel: () => { W = blank(); draw(); }, go: (plan) => fromPlan(plan, draw), busy: W.busy, error: W.error }) : W.step === 'style' ? styleStep(D, draw) : W.step === 'brief' ? briefStep(D, draw) : W.step === 'pages' ? pagesStep(D, draw) : doneStep(draw));
+}
+
+/* ---------- from a plan ---------- */
+async function fromPlan(plan, draw) {
+  if (W.busy) return; W.busy = 'Making three home pages…'; W.error = ''; draw();
+  try { const sys = await loadSystem(); W.plan = plan; W.src = normalize(planSource(plan, normalize(null), sys)); W.brief = planBrief(W.src, plan); W.sysNote = SysLib.error || ''; W.busy = ''; draw(); showHomes(draw); }
+  catch (e) { W.busy = ''; W.plan = null; W.src = null; W.error = (e && e.message) || 'The home pages could not be made. Try again.'; draw(); }
 }
 
 /* ---------- 1. the style ---------- */
@@ -122,7 +139,7 @@ function workBox(D, b, set, draw) {
 /* ---------- 3. three home pages ---------- */
 function next(b) {
   /* nothing like a home page with a thumbs down */
-  const three = (seen) => withTaste(Store.draft, 3, (count, ok, have) => makeHomes(Store.draft, b, { seed: ++SEED, seen: new Set([...seen, ...have.map((x) => x.key)]), count, ok: (o) => ok('home', homeParts(o)) }));
+  const three = (seen) => withTaste(Store.draft, 3, (count, ok, have) => makeHomes(source(), b, { seed: ++SEED, seen: new Set([...seen, ...have.map((x) => x.key)]), count, ok: (o) => ok('home', homeParts(o)) }));
   let L = three(SEEN);
   if (L.length < 3) { SEEN = new Set(); L = three(SEEN); } // every mix has been shown: start again
   L.forEach((x) => SEEN.add(x.key)); return L;
@@ -130,7 +147,7 @@ function next(b) {
 const likedHomes = (D, b) => myHomes(D).filter((e) => homeFits(D, b, e.home));
 /** liked: the home pages kept with a thumbs up instead of three new ones. */
 function showHomes(draw, liked = false) {
-  const D = Store.draft, b = (W.brief = cleanBrief(D, W.brief)); if (!SEED) SEED = Math.floor(Math.random() * 9000);
+  const D = source(), b = (W.brief = cleanBrief(D, W.brief)); if (!SEED) SEED = Math.floor(Math.random() * 9000);
   let made = [];
   const kept = liked ? likedHomes(D, b).slice(-3).reverse().map((e) => e.home) : [], fresh = (first = false) => { W.homes = first && kept.length ? kept : next(b); made = []; };
   const items = () => W.homes.map((x) => ({ label: x.name, sub: x.say }));
@@ -138,17 +155,17 @@ function showHomes(draw, liked = false) {
   PICK = openDesignPicker({
     head: 'Da Vinci', title: (kept.length ? 'Home pages you liked, for ' : 'Three home pages for ') + plain(b.name), note: 'Scroll inside each one. Look at the phone and the Arabic too. The other pages follow the one you pick.', noNow: true, langs: b.languages === 'both', tall: true, list: items(), moreLabel: 'Three more', useLabel: 'Build this one',
     scene: (i) => { const k = Math.max(0, i); /* no switch: light or dark picked on this device for the site itself never changes what the brief says */
-      if (!made[k]) { made[k] = normalize(buildWebsite(D, b, W.homes[k], { only: ['home'] })); made[k].colorMode = { ...made[k].colorMode, toggle: false }; } return { cfg: made[k], page: 'home', modal: '' }; },
+      if (!made[k]) { made[k] = normalize(makeSite(b, W.homes[k], { only: ['home'] })); made[k].colorMode = { ...made[k].colorMode, toggle: false }; } return { cfg: made[k], page: 'home', modal: '' }; },
     rate: rating((i) => { const x = W.homes[i]; return x ? { of: x, kind: 'home', name: x.name + ': ' + x.say, parts: homeParts(x), keep: { home: x } } : null; }, () => { draw(); onTaste(); }),
-    onMore: () => { fresh(); if (PICK) PICK.update({ list: items() }); }, onClose: () => { PICK = null; },
-    onUse: async (i) => { PICK = null; W.home = W.homes[i]; W.pages = planPages(D, b); W.step = 'pages'; W.idEdited = false; W.id = siteIdFrom(b.name.en || b.name.ar, W.taken); W.error = ''; draw();
+    onMore: () => { fresh(); if (PICK) PICK.update({ list: items() }); }, onClose: () => { PICK = null; if (W.step === 'plan') { W.plan = null; W.src = null; draw(); } },
+    onUse: async (i) => { PICK = null; if (!W.homes[i]) return; W.home = W.homes[i]; W.pages = W.plan ? planRows(D, b, W.plan) : planPages(D, b); W.step = 'pages'; W.idEdited = false; W.id = siteIdFrom(b.name.en || b.name.ar, W.taken); W.error = ''; draw();
       try { W.taken = (await listSites() || []).map((s) => s.id); } catch { W.taken = []; } if (!W.idEdited && W.taken.includes(W.id)) { W.id = siteIdFrom(b.name.en || b.name.ar, W.taken); if (W.step === 'pages') draw(); } },
   });
 }
 
 /* ---------- 4. the pages, then the site ---------- */
 function pagesStep(D, draw) {
-  const left = leftOut(D, W.brief), on = W.pages.filter((p) => p.on).length;
+  const left = W.plan ? [...(W.sysNote ? [W.sysNote + ' Services that are there too come without its texts and pictures.'] : []), ...planLeft(D, W.brief, W.plan, SysLib.src)] : leftOut(D, W.brief), on = W.pages.filter((p) => p.on).length;
   const row = (p) => { const i = h('input', { type: 'text', class: 'stm-i', 'aria-label': 'Name in English', dir: 'ltr', maxlength: 60 }), a = h('input', { type: 'text', class: 'stm-i', 'aria-label': 'Name in Arabic', dir: 'rtl', maxlength: 60 }); i.value = p.title.en; a.value = p.title.ar; i.addEventListener('input', () => { p.title = { ...p.title, en: i.value }; }); a.addEventListener('input', () => { p.title = { ...p.title, ar: a.value }; });
     const c = h('input', { type: 'checkbox', 'aria-label': 'Make “' + (p.title.en || p.title.ar) + '”', disabled: p.must || p.off || W.busy ? true : null }); c.checked = p.on; c.addEventListener('change', () => { p.on = c.checked; draw(); });
     return h('li', { class: (p.on ? '' : 'is-off') + (p.under ? ' is-under' : '') }, c, h('div', { class: 'field stm-names' }, i, a), h('small', { class: 'stm-note', text: p.note }), p.parts && p.on ? h('div', { class: 'stm-parts', role: 'group', 'aria-label': 'What the About page shows' }, ...p.parts.map((x) => tick(x.label + (x.off ? ' (nothing to show yet)' : ''), x.on && !x.off, (v) => { x.on = v; }, { off: x.off || !!W.busy }))) : null); };
@@ -158,22 +175,22 @@ function pagesStep(D, draw) {
   const check = () => { say.textContent = good() ? 'Small letters, numbers and dashes. It can’t be changed later.' : W.taken.includes(W.id) ? 'There is already a site with this address.' : 'Use at least three small letters, numbers or dashes.'; go.disabled = !!W.busy || !good(); };
   id.addEventListener('input', () => { W.id = id.value.trim().toLowerCase(); W.idEdited = true; check(); }); check();
   return h('div', { class: 'stm-body' }, h('p', { class: 'stm-note', text: 'Home page: ' + W.home.name + ', ' + W.home.say[0].toLowerCase() + W.home.say.slice(1) + '.' }), h('ul', { class: 'stm-pages' }, ...W.pages.flatMap((p, i) => [p.group && p.group !== (W.pages[i - 1] || {}).group ? h('li', { class: 'stm-ph' }, h('b', { text: p.group })) : null, row(p)].filter(Boolean))),
-    left.length ? h('div', { class: 'stm-left' }, h('b', { text: 'Left out for now' }), h('ul', {}, ...left.map((x) => h('li', { text: x })))) : null,
-    field('Address of the new site', id), say, Store.siteId ? null : filesChoice(W.share, (v) => { W.share = v; }, !!W.busy), W.error ? h('p', { class: 'stm-err', role: 'alert', text: W.error }) : null, W.busy ? h('p', { class: 'stm-note', role: 'status', id: 'stmBusy', text: W.busy }) : null,
-    h('div', { class: 'row stm-go' }, go, h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: 'Other home pages', onclick: () => showHomes(draw) }), h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: 'Back to the brief', onclick: () => { W.step = 'brief'; draw(); } })));
+    left.length ? h('div', { class: 'stm-left' }, h('b', { text: W.plan ? 'Still to add, now or later' : 'Left out for now' }), h('ul', {}, ...left.map((x) => h('li', { text: x })))) : null,
+    field('Address of the new site', id), say, Store.siteId || W.plan ? null : filesChoice(W.share, (v) => { W.share = v; }, !!W.busy), W.error ? h('p', { class: 'stm-err', role: 'alert', text: W.error }) : null, W.busy ? h('p', { class: 'stm-note', role: 'status', id: 'stmBusy', text: W.busy }) : null,
+    h('div', { class: 'row stm-go' }, go, h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: 'Other home pages', onclick: () => showHomes(draw) }), h('button', { type: 'button', class: 'btn', disabled: W.busy ? true : null, text: W.plan ? 'Back to the plan' : 'Back to the brief', onclick: () => { if (W.plan) startPlan(); else W.step = 'brief'; draw(); } })));
 }
 async function build(draw) {
   if (W.busy) return;
   const say = (t) => { W.busy = t; const el = document.getElementById('stmBusy'); if (el) el.textContent = t; };
   W.busy = 'Making the pages…'; W.error = ''; draw();
   try {
-    const id = W.id, cfg = normalize(buildWebsite(Store.draft, W.brief, W.home, { pages: W.pages }));
+    const id = W.id, cfg = normalize(makeSite(W.brief, W.home, { pages: W.pages }));
     if (sizeKB(cfg) > 4000) throw new Error('This site is very large (' + sizeKB(cfg) + ' KB). Choose fewer services and try again.');
     const share = W.share && !Store.siteId, api = media(); // share: it shows Dorma's stored files; else its files get their own copies in the new site's folder
     if (api) { const r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id) || (share && ownsMediaPath(p, '')), (p) => api.copy(p, id), (i, t) => say('Copying picture ' + i + ' of ' + t + '…')); if (r.failed) throw new Error(r.failed + ' pictures couldn’t be copied for the new site. Check the connection and try again.'); }
     if (share) markShared(cfg);
     say('Saving the new site…');
-    const err = await createSite(id, plain(W.brief.name).trim(), 'davinci', 'da-vinci', cfg); if (err) throw new Error(err);
+    const err = await createSite(id, plain(W.brief.name).trim(), W.plan ? 'plan' : 'davinci', W.plan ? 'plan' : 'da-vinci', cfg); if (err) throw new Error(err);
     W.made = id; W.madeName = plain(W.brief.name); W.step = 'done';
   } catch (e) { W.error = (e && e.message) || 'The site could not be made. Try again.'; }
   W.busy = ''; draw();

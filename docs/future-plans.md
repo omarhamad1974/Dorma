@@ -22,7 +22,7 @@ State of things on **31 December 2026** (code up to pull request #323). What the
 
 Dorma X is the global system: categories, services, Library, references, sentences, wording and templates. It has its own separate address. Dorma and The Wayout are client sites beside it; a site takes what it chooses and keeps its own local resources. The goal: websites and blogs that update with as few AI tokens as possible.
 
-Omar's rules for the build: phase by phase, merge each one when it is done and tell him, update the handoff and `CLAUDE.md` each time. Deletions need his yes first.
+Omar's rules for the build: phase by phase, merge each one when it is done and tell him, update the handoff and `CLAUDE.md` each time. Deletions need his yes first. On 2 Jan he added: merge each phase by itself and go on with the remaining ones, and tell him when each starts and ends. Order: 8, then 10 and 5, then 6, 7 and 9.
 
 | Phase | What | State |
 |---|---|---|
@@ -30,12 +30,12 @@ Omar's rules for the build: phase by phase, merge each one when it is done and t
 | 1 | Company fact sheet per site; the AI writes as the site's own company | Done 2 Jan. Two sheets are written, for Dorma Print & Production and for Dorma Agency; they go in with phase 4, after Omar reads them |
 | 2 | Dorma X gets its own private place and address, starting as a cleaned copy of Dorma's global parts | Done 2 Jan. Omar presses Set up Dorma X |
 | 3 | Sites take categories, services, references, sentences and Library folders from it, or make their own copy; `{company}` becomes the site's name | Done 2 Jan. First real use: The Wayout, when Omar chooses |
-| 4 | Two fresh sites, **Dorma Print & Production** and **Dorma Agency**, built from the fact sheets; each names the other as its trusted partner. The old Dorma website and `dorma-copy` go afterwards (Omar, 2 Jan) | Sites built and the studio can bring them in from files (New site from a file). Omar chose on 2 Jan: the new Print & Production site replaces Dorma, the copy is deleted. Waiting for him: bring in the two files, look at them, then press **Make it the main website** and Publish; press Delete next to Dorma copy. The old Dorma row holds the Library files, clients, presentations, Social and the team board, so its pages are replaced, never the row deleted |
-| 10 | Reference finder: a free AI proposes references per service or category with their sources, the admin picks; general knowledge on or off and a choice of AI (free, or Claude) on each step; the same for pillars, topics and articles | Best before 5 and 6 |
-| 5 | Content pillars per company | |
+| 4 | Two fresh sites, **Dorma Print & Production** and **Dorma Agency**, built from the fact sheets; each names the other as its trusted partner. The old Dorma website and `dorma-copy` go afterwards (Omar, 2 Jan) | Sites built and the studio can bring them in from files (New site from a file). Omar chose on 2 Jan: the new Print & Production site replaces Dorma, the copy is deleted. He brought both in and deleted the copy himself (seen 2 Jan 14:13 UTC). Waiting for him: look at them, then press **Make it the main website** next to Print & Production and Publish. The old Dorma row holds the Library files, clients, presentations, Social and the team board, so its pages are replaced, never the row deleted |
+| 8 | One plan for a whole website: a guided form in the studio, or the same questions as a file to fill in outside (.md or .json); either one builds a draft site | Done 2 Jan, moved ahead of 5 to 7 by Omar. `siteplan.js` |
+| 10 | Reference finder: a free AI proposes references per service or category with their sources, the admin picks; general knowledge on or off and a choice of AI (free, or Claude) on each step; the same for pillars, topics and articles | **Next, with 5** (Omar, 2 Jan: “after 8 we can do the content pillars and the reference finder”) |
+| 5 | Content pillars per company | **Next, with 10** |
 | 6 | Blog pipeline: blog page and Home part in new sites, articles keep their service, approval in one go | |
 | 7 | One place for any .md file; marks on texts whose facts changed | |
-| 8 | One form that builds a whole draft website | |
 | 9 | Carousel lines, voiceover, music and video tools on every site | |
 
 Left out on purpose: a Library photo search by category (he dropped it, 2 Jan). Free web search through Gemini works only on 2.5 Flash-Lite (500 a day, checked 2 Jan).
@@ -67,7 +67,7 @@ Omar: "Eventually every site will keep its own library but for now let's make it
 Dorma began as the website of Dorma Advertising, an agency and printing company in Egypt. It has become a **studio that makes websites**: pages, looks, pictures, 3D, social posts, videos, price forms and client documents, all controlled by people who don't write code.
 
 - **The focus since 25 December is the studio itself**, more than the content of Dorma's own website.
-- **The long-term goal:** a client fills in one form, the studio makes a first version of their website, the client comments, and the studio makes the second version, with as little hand work as possible. *Make a whole website* (Design → Da Vinci) is the first part. It works from a brief of ten questions, without AI.
+- **The long-term goal:** a client fills in one form, the studio makes a first version of their website, the client comments, and the studio makes the second version, with as little hand work as possible. *Make a whole website* (Design → Da Vinci) is the first part. It works from a brief of ten questions, or from one plan filled in here or in a file (`siteplan.js`, 2 Jan), without AI. The client filling it in on a page of their own and commenting is still to build.
 - **What stays true:** free services only, light static pages, English and Arabic, and nothing invented about clients, results or numbers.
 
 ---
