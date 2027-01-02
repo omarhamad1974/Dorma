@@ -866,6 +866,15 @@ Press **Services** at the top of Missing texts to work on each service's own tex
 - **Go there** opens the service in Pages and content → Services and categories, unfolded and flashing.
 - Two closed folds at the bottom (since 21 December 2026 this view is the only place for service texts; Services and categories and Service facts for AI keep a button that opens it): **Table of every service** (each text's state in English and Arabic, where the site shows it, Download as CSV, **Fill the gaps**) and **Write several services again** (pick services and rewrite their texts, see Service facts for AI below).
 
+#### Needs an update (the third view of Missing texts)
+When you change a service's name, brief or notes, or a company number, the texts written before that are listed here. The rest of the site stays as it is.
+- **Services to check:** each row says what changed and which texts are older. Tick the services and press **Write … again**: one AI request each, only the older texts, and you check them before they go in.
+- **Articles to check:** articles of that service. Open one and correct what changed.
+- **Texts with an older company number:** any text that still says the old number, with **Go there**.
+- **Still right** takes a mark away. Changing the text, or putting the fact back, also takes it away.
+
+Changes made before 2 January 2027 are not listed, because there is nothing to compare them with.
+
 #### Arabic for the whole site (top of Missing texts)
 Two buttons that translate the English of the whole site with Write with AI: every page and section, pop-up, flow, published post, linked saved section (once, however many pages show it) and the site's own words (footer, menus). Names, numbers, links and pictures stay as they are, and **Approved wording** is followed. It looks at exactly the same texts as the list below, so only what visitors can see, unless **Include hidden parts and drafts** is on.
 - **Fill all missing Arabic from the English (N)** fills only the texts that have English and no Arabic yet. Arabic that is already there is kept.
@@ -884,6 +893,12 @@ Press the expand button in the corner of a long text box (a paragraph, panel tex
 - Short boxes (titles, labels, buttons) and statement boxes that use \*stars\* for highlighted words have no formatting bar.
 
 ### Import (Pages and content → Import from a file)
+**Any file** is the one place for every text file. Choose one or more files, drop them on the box on a computer, or press **Paste text**. The studio says what each one is; if it is wrong, pick the right kind beside it. **See what changes** opens the preview of that kind, and nothing changes before you accept it.
+
+It knows: articles (also a plain article with a title and text), pages and sections, carousel slides, flows, pop-ups, Library names, colours, icons, the company fact sheet, Service facts for AI, reference pages found by an AI, short sentences, content plan answers and pillars, a website plan and print costs. A file that holds the questions for an AI, not its answer, is refused with a note. After an import, **Undo** takes it back.
+
+The templates below are still there for files you write yourself.
+
 - Bring in pages, sections, slides, flows, pop-ups, posts or library names from a Markdown file, with a preview first. **Download template** gives a filled-in example.
 - **Carousel slides: picture from a category.** In the slides file, write `Image: category:uv-printing` (the category's id or its name in English or Arabic; `service:` works the same). The slide takes the newest picture of that Library category and the ones under it. When several slides name the same category, each takes the next picture, so they don't all repeat one. With **Pictures for the website** set to only marked pictures, marked ones come first. A category that doesn't exist, or has no pictures yet, shows a warning in the preview and the slide keeps the default image.
 

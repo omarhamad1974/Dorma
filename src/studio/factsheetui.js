@@ -5,6 +5,7 @@ import { h, plain } from './core';
 import { Store } from './store';
 import { card, fieldsFor, openPanel, toast, touch } from './admin';
 import { download } from './svcrefsui';
+import { fileHere } from './anyfilepanel';
 import { FACTS, factBlanks, linkedFigures, syncFacts } from './companyfacts';
 import { sheetBlanks, sheetChanges, sheetMarkdown, sheetMissing, sheetSize, parseSheet, applySheet } from './factsheet';
 
@@ -54,13 +55,14 @@ export function factSheetCard(D, redraw) {
   }
   if (lastUndo && lastUndo.of === D) pv.append(h('div', { class: 'ai-row' }, h('small', { class: 'hint', text: 'Filled in from a file.' }), btn('Undo', () => { lastUndo.undo(); lastUndo = null; syncFacts(D); touch(); redraw(); })));
   say();
-  return card('Company fact sheet',
+  const box = card('Company fact sheet',
     h('p', { class: 'adm-intro', style: 'margin:0', text: 'Who this company is, written once. Every AI text on this site is then written as this company, and states only what is here or on the site. Empty parts are left out. This is saved with the public settings, so leave out costs, passwords and private client details.' }),
     words,
     h('h3', { style: 'margin:0;font-size:1rem', text: 'Numbers' }),
     h('p', { class: 'hint', style: 'margin:0', text: 'Type each number once, with a + if you like (150+). Numbers sections can read them, so one change here changes them all. Publish to apply.' }),
     numbers, figures, now,
     h('div', { class: 'ai-row' }, btn('Bring in a file', () => pick.click()), btn('Download this sheet', () => download(sheetMarkdown(D), file())), btn('Download a blank sheet', () => download(sheetMarkdown(D, { blank: true }), 'fact-sheet-blank.md')), pick), pv);
+  fileHere('sheet', box, preview); return box;
 }
 
 /** In Writing help → AI writer: where the sheet is, and whether it is enough on its own. */

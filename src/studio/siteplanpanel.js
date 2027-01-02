@@ -23,6 +23,9 @@ const names = () => (SysLib.src ? offers(SysLib.src, {}).filter((o) => o.service
 const fileName = (ext) => 'website-plan' + (P(plan.company.name) ? '-' + P(plan.company.name).toLowerCase().replace(/[^a-z0-9\u0621-\u064a]+/g, '-').replace(/^-|-$/g, '') : '') + '.' + ext;
 const many = (n, one, more = one + 's') => n + ' ' + (n === 1 ? one : more);
 
+/** A plan file chosen somewhere else (Import from a file): shown like one brought in here. */
+export const givePlan = (text, from) => { load(); got = { from, ...readPlan(text) }; };
+
 /** ui = the field helpers of sitemakerpanel.js; go(plan) shows the three home pages. */
 export function planStep({ ui, cancel, go, busy, error }) {
   load(); const box = h('div', { class: 'stm-body spl' });

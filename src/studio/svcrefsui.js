@@ -20,6 +20,7 @@ import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt,
   serviceCats, foldersWithRef, refSettings, refCounts, refStatus, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
 import { finder, finderCard } from './reffinderui';
 import { knows } from './aiknow';
+import { fileHere } from './anyfilepanel';
 import './svcrefs.css';
 import { lengthsLink } from './lengthspanel';
 
@@ -198,6 +199,8 @@ export function panelSvcRefs(body) {
       } }), h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: () => { pv.textContent = ''; } })));
   }
 
+  fileHere('refs', fileCard, preview);
+
   /* 2. not linked yet */
   if (S.loose.length) {
     const box = card('From the file, not linked to a service yet');
@@ -321,10 +324,11 @@ async function run(plan, out, opt, redraw) {
     if (i < plan.length - 1) await pause(GAP_MS, S.signal);
   }
   bar.firstChild.style.width = '100%';
-  review(rows, fails, out, redraw);
+  review(rows, fails, out, redraw, opt.again);
 }
 
-function review(rows, fails, out, redraw) {
+/* again: the new texts take the place of the old ones, whatever Write every service is set to */
+function review(rows, fails, out, redraw, again = false) {
   const D = Store.draft, two = arabicSite();
   out.textContent = '';
   if (fails.length) out.append(h('details', { class: 'ai-warn' }, h('summary', { text: `${fails.length} could not be written` }), h('ul', {}, ...fails.map((f) => h('li', { text: f })))));
@@ -345,7 +349,7 @@ function review(rows, fails, out, redraw) {
   const keep = h('button', { type: 'button', class: 'btn primary', text: 'Put the ticked ones in', onclick: async () => {
     keep.disabled = true;
     if (Store.mode === 'db') await saveSnapshot('Before Write every service', 'auto');
-    const r = applyWritten(D, rows, { arabic: two, fillOnly: PREF().only === 'empty' });
+    const r = applyWritten(D, rows, { arabic: two, fillOnly: !again && PREF().only === 'empty' });
     lastUndo = { what: `Wrote ${r.n} text${r.n === 1 ? '' : 's'} for the services.`, undo: r.undo };
     touch(); toast(lastUndo.what + ' Check them in Services and categories.'); redraw();
   } });

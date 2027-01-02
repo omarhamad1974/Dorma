@@ -18,7 +18,7 @@ export const isSystem = (id) => id === SYSTEM_ID;
 /** The page at its own short address (<Dorma address>/dorma-x/): opens its studio. Search engines stay out. */
 export const doorPage = (id, name) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width"><title>${name}</title><script>location.replace('../?site=${id}#admin')</script></head><body><a href="../?site=${id}#admin">Open ${name}</a></body></html>\n`;
 /** The tabs its studio has. */
-export const SYSTEM_TABS = new Set(['categories', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'media', 'stock', 'icons', 'blockLib', 'carouselLib', 'sites']);
+export const SYSTEM_TABS = new Set(['categories', 'import', 'ai', 'svcRefs', 'glossary', 'replace', 'langcheck', 'media', 'stock', 'icons', 'blockLib', 'carouselLib', 'sites']);
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const clone = (v) => JSON.parse(JSON.stringify(v));

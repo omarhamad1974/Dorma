@@ -8,6 +8,7 @@ import { Store, allowed, listSites, scheduleSave, loadSocial, scheduleSocialSave
 import { sendTarget, sendKey, findPost, findEntry, postFromPiece } from './contentsend';
 import { Admin, toast, openPanel } from './admin';
 import { confirmed } from './confirmdlg';
+import { takeFile } from './anyfile';
 import { articlesView } from './bloglinepanel';
 import { ideaBox, resetIdeas, showPillars } from './contentideas';
 import { shownCategories, isServiceCat, topCategories, labelOf, levelMark } from './libcats';
@@ -52,6 +53,7 @@ export function panelContentPlan(body) {
     if (!ok) { el.textContent = ''; el.append(h('p', { class: 'cpl-say', text: Plan.missing ? 'The content plan isn\'t in the database yet. It arrives with the next update from GitHub; then reload the studio.' : 'The content plan could not be loaded, so it can\'t be shown or changed now. Reload the studio and try again.' })); return; }
     V.redraw = draw;
     if (!Plan.topics.length && V.view === 'topics') V.view = !editable() ? 'topics' : Plan.setup.divisions.some((d) => d.pillars.length) ? 'bring' : 'divisions';
+    V.file = editable() ? takeFile('content') : null; if (V.file) { V.view = 'bring'; V.open = ''; }
     draw();
   });
   function draw() {
@@ -240,6 +242,7 @@ function bringView(el, redraw) {
     h('div', { class: 'cpl-row' }, own() ? null : pick('For', V.only, [['', 'Both divisions'], ...Plan.setup.divisions.map((d) => [d.id, d.short + ' only'])], (v) => { V.only = v; }), btn('Make the file', async () => { const m = await import('./contentbrief'); save((Store.siteId || 'dorma') + '-content-generator-' + (V.only ? V.only + '-' : '') + today() + '.md', m.generatorFile(Store.draft, Plan.setup, Plan.topics, { only: V.only, today: today() })); toast('File saved'); }, 'primary'))),
   h('section', { class: 'card-a' }, h('h2', { text: '2. Bring in its answer' }), h('p', { class: 'hint', text: 'One or more .md files, or paste the text. You see what will come in before anything is saved. Everything enters as a draft, and what you approved is never changed.' }),
     h('div', { class: 'cpl-row' }, h('label', { class: 'btn sm primary cpl-pick' }, 'Choose files', file)), say, area, h('div', { class: 'cpl-row' }, btn('Read the text', () => { if (area.value.trim()) read([{ name: '', text: area.value }]); else toast('Paste the answer first'); }))), out);
+  const give = V.file; V.file = null; if (give) setTimeout(() => read([{ name: give.name, text: give.text }]), 0); // from Import from a file
   const show = () => {
     out.textContent = ''; V.says.forEach((s) => out.append(h('p', { class: 'cpl-bad', text: s })));
     if (V.jump) { V.jump = false; setTimeout(() => { if (out.isConnected && out.childNodes.length) { out.scrollIntoView({ block: 'start' }); out.focus({ preventScroll: true }); } }, 60); }

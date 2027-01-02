@@ -22,6 +22,8 @@ import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotli
 import { Store, Social, loadSocial, scheduleSocialSave, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite, filesOnOtherSites, DormaLib } from './store';
 import { takeFile, takenFrom, fromDorma, storedFiles } from './sharedlib';
 import { SYSTEM_NAME, SYSTEM_TABS, isSystem } from './dormax';
+import { kindTab } from './anyfile';
+import { anyFileBox, goSee } from './anyfilepanel';
 import { followDormaX } from './fromsystempanel';
 import { sharing, dormaView, readDorma, dormaFoldersCard, sourceSwitch, dormaWait } from './sharedlibpanel';
 import { boardOnlyPerms, loginName, panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
@@ -196,6 +198,7 @@ import { panelContentPlan } from './contentplanpanel';
 import { panelDish, boardOnly, dishBadge } from './dishboard';
 import { panelCampaignResults } from './campaignresultspanel';
 import { markField, markCard, revealBox } from './reveal';
+import { sameFacts, startFacts, watchFacts } from './freshness';
 
 /* ================= ADMIN STUDIO ================= */
 const IC={
@@ -267,7 +270,7 @@ let VC=null; // voice control: dictation mics and spoken commands (voice.js)
 let WF=null; // wayfinding: you-are-here trail, phone bottom bar, Start, What changed (phonenav.js)
 
 function toast(msg){ const t=h("div",{class:"toast",role:"status",text:msg}); document.body.append(t); gsap.fromTo(t,{y:20,autoAlpha:0},{y:0,autoAlpha:1,duration:.3}); setTimeout(()=>gsap.to(t,{autoAlpha:0,duration:.3,onComplete:()=>t.remove()}),2400); }
-function touch(opts={}){ syncFacts(Store.draft); scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
+function touch(opts={}){ syncFacts(Store.draft); watchFacts(Store.draft); scheduleSave(); if (opts.theme) applyTheme(Store.draft); if (Admin.refresh) Admin.refresh(); updateTop(); noteChange(); watchServices(); }
 /* ---------- Undo and Redo (history.js): a step is taken a moment after the last change ---------- */
 /* The site draft and the social plan each have their own history; undoScope (history.js) says which one the open tab uses. */
 let HIST=null, histT=0, UT=null, PLAN=null, planT=0, planQuiet=false, tabSince=0;
@@ -294,7 +297,7 @@ function stepHistory(dir,scope){
   const site=list.includes(HIST), plan=list.includes(PLAN);
   if (site){ applyTheme(Store.draft); scheduleSave(); }
   if (plan){ planQuiet=true; scheduleSocialSave(); }
-  const y=scrollY; openPanel(Admin.panel); if (plan) planQuiet=undoScope(Admin.panel)!=="site"; // until the tab is drawn again
+  startFacts(Store.draft); const y=scrollY; openPanel(Admin.panel); if (plan) planQuiet=undoScope(Admin.panel)!=="site"; // until the tab is drawn again
   requestAnimationFrame(()=>scrollTo(0,y));
   clearTimeout(histT); HIST.settle(); if (UT) UT._sync();
   updateTop(); toast(dir<0?"Undone.":"Redone.");
@@ -575,7 +578,7 @@ function openPanel(k){
   if (k==="carousels"&&Admin.sel.carousels){ const at=carouselPlace(Store.draft,Admin.sel.carousels); Admin.sel.carousels=null; if (at){ k=at.panel; Admin.sel.pages=at.sel; Admin.openSec=at.section; } }
   if (!PANELS.some(p=>p[0]===k)) k="pages";
   if (!tabOk(k)) k=firstTab();
-  const left=Admin.panel!==k;
+  const left=Admin.panel!==k; sameFacts(Store.draft); // a draft just opened: texts are compared with its facts from here on
   if (left){ // leaving a screen: it starts clean next time (a link that picks something sets it after this, or for another screen)
     if (Admin.panel==="blockLib"||Admin.panel==="carouselLib") delete Admin.sel[Admin.panel];
     if (Admin.panel==="socialVideo") OPEN.video=false;
@@ -2290,10 +2293,10 @@ const IMP={ type:"slides" };
 const impType=k=>IMPORTERS.find(t=>t.key===k)||IMPORTERS[0];
 const IMP_GO={ slides:"pages", pages:"pages", posts:"blog", flows:"flows", modals:"modals", library:"media", colours:"theme", icons:"icons" };
 /** A small button that opens Import with this content type picked. */
-const importLink=(type,label="Import from a file")=>h("button",{class:"btn sm imp-link",type:"button",html:IC.upload+esc(label),title:"Import from a Markdown file, with a preview first",onclick:()=>{ IMP.type=type; if (type==="pages"&&Admin.sel.pages) IMP.page=Admin.sel.pages; openPanel("import"); }});
+const importLink=(type,label="Import from a file")=>h("button",{class:"btn sm imp-link",type:"button",html:IC.upload+esc(label),title:"Import from a Markdown file, with a preview first",onclick:()=>{ IMP.type=type; IMP.jump=true; if (type==="pages"&&Admin.sel.pages) IMP.page=Admin.sel.pages; openPanel("import"); }});
 const knownPaths=()=>libIndex?new Set(libIndex.files.map(f=>f.path)):null; // null: the file list couldn't be read, so every path is accepted
 /** The import box. fixed: {carousel} locks it to one carousel's slides (used under Carousels). */
-function importBox(type,{fixed=null,done=null}={}){
+function importBox(type,{fixed=null,done=null,text=""}={}){
   const D=Store.draft, t=impType(type), box=h("div",{class:"imp-box"});
   const file=h("input",{type:"file",accept:".md,.markdown,.txt,text/markdown,text/plain",class:"imp-file","aria-label":"Markdown file"});
   const paste=h("textarea",{rows:8,class:"imp-paste",placeholder:"Or paste the Markdown here","aria-label":"Paste Markdown",spellcheck:"false"});
@@ -2330,28 +2333,33 @@ function importBox(type,{fixed=null,done=null}={}){
   let tm=0; paste.addEventListener("input",()=>{ clearTimeout(tm); tm=setTimeout(show,250); });
   mode.addEventListener("change",show); if (target) target.addEventListener("change",()=>{ if (t.needs==="carousel") IMP.carousel=target.value; else IMP.page=target.value; show(); });
   go.addEventListener("click",()=>{ if (!last||!last.records.length) return;
-    const doIt=()=>{ const before=new Set(D.pages.map(p=>p.id)), r=run(D,paste.value); touch({theme:t.key==="colours"}); const newPage=D.pages.find(p=>!before.has(p.id));
+    const doIt=()=>{ if (HIST) HIST.commit(); const before=new Set(D.pages.map(p=>p.id)), r=run(D,paste.value); touch({theme:t.key==="colours"}); if (HIST) HIST.commit(); const newPage=D.pages.find(p=>!before.has(p.id));
       toast("Imported: "+(r.summary||"nothing")+".");
       if (done) { done(); return; }
       paste.value=""; file.value=""; prev.textContent=""; go.disabled=true; go.lastChild.textContent="Import";
       result.textContent=""; result.append(h("p",{class:"imp-sum",text:"Imported: "+r.summary+". It is in the draft; publish when you're happy with it."}),
-        h("button",{class:"btn sm",type:"button",text:"Open "+((PANELS.find(p=>p[0]===IMP_GO[t.key])||[])[1]||"it"),onclick:()=>{ if (t.key==="pages"){ const pg=newPage?newPage.id:opts().targetPage; if (pg) Admin.sel.pages=pg; } openPanel(IMP_GO[t.key]); }})); };
+        h("button",{class:"btn sm",type:"button",text:"Open "+((PANELS.find(p=>p[0]===IMP_GO[t.key])||[])[1]||"it"),onclick:()=>{ if (t.key==="pages"){ const pg=newPage?newPage.id:opts().targetPage; if (pg) Admin.sel.pages=pg; } openPanel(IMP_GO[t.key]); }}),h("button",{class:"btn sm",type:"button",text:"Undo",onclick:()=>stepHistory(-1)})); goSee(result); };
     if (mode.value==="replace"||(t.key==="pages"&&mode.value==="update")) confirmInline(go,mode.value==="replace"?"Replace all slides in this carousel?":"Replace the sections of pages with the same address?",doIt,"Replace"); else doIt(); });
   box.append(h("div",{class:"imp-head"},h("p",{class:"adm-intro",style:"margin:0",text:t.about}),h("a",{class:"btn sm",href:TPL(t.file),download:t.file,html:IC.down+"Download template"})),
     h("div",{class:"imp-in"},file,paste),prev,h("div",{class:"imp-go"},target,mode,go),result);
+  if (text){ paste.value=text; show(); }
   if (!libIndex) syncLibrary(true).then(()=>{ if (paste.value.trim()) show(); });
   return box;
 }
 function panelImport(body){
-  body.append(h("p",{class:"adm-intro",text:"Write content in a Markdown file, from a template, and bring it in all at once. Download a template, fill it in with any text editor, then pick the file here. You see everything before anything changes, and the import only changes the draft: publish when you're happy."}));
-  const grid=h("div",{class:"tpl-grid"}), slot=h("div");
-  const draw=()=>{ grid.textContent="";
-    IMPORTERS.forEach(t=>grid.append(h("div",{class:"tpl"+(t.key===IMP.type?" on":"")},
+  body.append(h("p",{class:"adm-intro",text:"One place for every text file. You see what will change before anything does, and only the draft changes: publish when you're happy."}));
+  /* what this site and this role can bring in: Dorma X has no pages or articles of its own */
+  const may=k=>{ const tab=kindTab(k); return tab?tabOk(tab):(!inSystem()||["library","icons"].includes(k)); };
+  const grid=h("div",{class:"tpl-grid"}), slot=h("div",{class:"af-slot"});
+  const mine=IMPORTERS.filter(t=>may(t.key)); if (!mine.some(t=>t.key===IMP.type)) IMP.type=mine[0].key;
+  const jump=()=>setTimeout(()=>goSee(slot.querySelector(".imp-head")),120);
+  const draw=(text="")=>{ grid.textContent="";
+    mine.forEach(t=>grid.append(h("div",{class:"tpl"+(t.key===IMP.type?" on":"")},
       h("button",{type:"button",class:"tpl-pick","aria-pressed":String(t.key===IMP.type),onclick:()=>{ IMP.type=t.key; draw(); }},h("b",{text:t.label}),h("span",{text:t.about})),
       h("a",{class:"tpl-dl",href:TPL(t.file),download:t.file,title:"Download "+t.file,"aria-label":"Download the "+t.label+" template",html:IC.down+"<span>"+esc(t.file)+"</span>"}))));
-    slot.textContent=""; slot.append(card(h("span",{class:"grow"},"Import "+impType(IMP.type).label.toLowerCase()),importBox(IMP.type))); };
-  body.append(card("Templates",h("p",{class:"adm-intro",style:"margin:0",text:"Pick what to import, or download its template. Each template explains every line and shows a filled-in example; keep the notes at the top, they are skipped."}),grid,seeTab("Slides can also be imported inside a carousel, under","carousels","Carousels (pick it, then Import slides)")),slot);
-  draw();
+    slot.textContent=""; slot.append(card(h("span",{class:"grow"},"Import "+impType(IMP.type).label.toLowerCase()),importBox(IMP.type,{text}))); };
+  body.append(card("Any file",anyFileBox({may,here:(type,text)=>{ IMP.type=type; draw(text); jump(); }})),card("Templates",h("p",{class:"adm-intro",style:"margin:0",text:"Pick what to import, or download its template. Each template explains every line and shows a filled-in example; keep the notes at the top, they are skipped."}),grid,inSystem()?null:seeTab("Slides can also be imported inside a carousel, under","carousels","Carousels (pick it, then Import slides)")),slot);
+  draw(); if (IMP.jump){ IMP.jump=false; jump(); }
 }
 /* A carousel is a section like the others (carouselfields.js): its slides, then the same folds, right on its page. */
 function carouselFieldSets(){

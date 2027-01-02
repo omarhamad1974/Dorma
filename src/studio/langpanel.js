@@ -20,6 +20,7 @@ import { siteArabicCard, siteArabicBusy } from './sitearabicpanel';
 import { writeOneBox } from './missingai';
 import { aiEnabled } from './ai';
 import { servicesView } from './svctextspanel';
+import { updateCount, updateView } from './freshnesspanel';
 import './langcheck.css';
 
 const LC = { view: 'texts', need: '', hidden: false, empty: true, optional: false, place: '', limit: 60, marks: '' };
@@ -45,6 +46,9 @@ export function goToBox(r, lang = '') {
 /** Opens Site care → Site check → Missing texts on its Services view: the one place for service texts (21 Dec, Omar). */
 export function openServiceTexts() { LC.view = 'services'; openPanel('langcheck'); }
 
+/** Opens the same tab on the texts whose facts changed (freshness.js). */
+export function openUpdates() { LC.view = 'update'; openPanel('langcheck'); }
+
 /** A small card that sends the editor to Missing texts → Services (used where the old service-text tools were). */
 export function serviceTextsLink(title, words) {
   return card(title, h('p', { class: 'hint', style: 'margin:0 0 8px', text: words }),
@@ -56,10 +60,10 @@ export function panelLangCheck(body) {
   const tabs = h('div', { class: 'lib-kinds lc-views', role: 'tablist', 'aria-label': 'What to check' });
   const view = h('div');
   const show = (v) => {
-    LC.view = v; if (Admin.lpMarks) Admin.lpMarks(null);
-    tabs.replaceChildren(...[['texts', 'Page texts'], ['services', 'Services']].map(([k, l]) => h('button', { type: 'button', role: 'tab', class: 'chip' + (LC.view === k ? ' on' : ''), 'aria-selected': LC.view === k ? 'true' : 'false', text: l, onclick: () => show(k) })));
+    LC.view = v; if (Admin.lpMarks) Admin.lpMarks(null); const stale = updateCount(Store.draft);
+    tabs.replaceChildren(...[['texts', 'Page texts'], ['services', 'Services'], ['update', 'Needs an update' + (stale ? ' (' + stale + ')' : '')]].map(([k, l]) => h('button', { type: 'button', role: 'tab', class: 'chip' + (LC.view === k ? ' on' : ''), 'aria-selected': LC.view === k ? 'true' : 'false', text: l, onclick: () => show(k) })));
     view.textContent = '';
-    if (v === 'services') servicesView(view, () => show('services')); else textsView(view);
+    if (v === 'services') servicesView(view, () => show('services')); else if (v === 'update') updateView(view, () => show('update')); else textsView(view);
   };
   body.append(tabs, view);
   show(LC.view);

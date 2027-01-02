@@ -7,6 +7,7 @@ import { Store, callFunction } from './store';
 import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import { card, toast, touch } from './admin';
 import { aiOrder } from './aitext';
+import { fileHere } from './anyfilepanel';
 import { confirmed } from './confirmdlg';
 import { labelOf } from './libcats';
 import { hostOf, serviceCats, MAX_LINKS } from './svcrefs';
@@ -160,7 +161,7 @@ export function finderCard(D, redraw) {
   const pick = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', hidden: true });
   pick.addEventListener('change', async () => { const f = pick.files && pick.files[0]; pick.value = ''; if (f) read(await f.text()); });
   drawOut();
-  return card('Find references',
+  const box = card('Find references',
     h('p', { class: 'hint', text: 'Get proposals for reference pages, see where each one comes from, and keep only the ones you tick. The free AI can\'t search the web: it names pages it knows, and the studio opens each one first. For a real web search, give the request to Claude or ChatGPT and bring the answer back.' }),
     h('div', { class: 'ai-row' }, go, stop), status,
     h('details', { class: 'rf-file' }, h('summary', { text: 'With Claude or ChatGPT (searches the web)' }),
@@ -169,4 +170,5 @@ export function finderCard(D, redraw) {
         btn('Download it as a file', () => download(asked(), 'find-references.md'), 'btn'), btn('Bring the answer back', () => pick.click(), 'btn primary'), pick),
       paste, h('div', { class: 'ai-row' }, btn('Read the pasted answer', () => { if (paste.value.trim()) read(paste.value); }))),
     out, h('div', { class: 'ai-row' }, btn('Show the services again', redraw, 'btn sm', 'Refresh the list above with the links you kept')));
+  fileHere('found', box, (text) => { box.querySelector('.rf-file').open = true; read(text); }); return box;
 }
