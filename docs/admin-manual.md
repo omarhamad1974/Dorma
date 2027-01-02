@@ -918,6 +918,12 @@ Press the expand button in the corner of a long text box (a paragraph, panel tex
 
 ### Service facts for AI: what the AI writes about each service (Writing help → Service facts for AI)
 
+**Find reference pages** (since 2 January 2027). Open a service and, under its links, press **Find with the free AI** or **Search Wikipedia**. You see each page's title, what it helps to explain, its website, where the proposal came from and whether it opened. Tick the good ones and press **Keep the ticked ones**; **Undo** takes them back. A service keeps six links, and the AI reads up to three each time it writes. It never copies them. Library folders have the same box under **Writing reference for the AI**.
+
+The free AI can't search the web. It names pages it knows, and the studio opens each one before you see it. For a real web search use the card **Find references**: under **With Claude or ChatGPT**, copy or download the request, give it to one of them, and bring the answer back. The same card can ask the free AI about every service without links, one after the other. What you haven't decided on yet waits in this browser.
+
+**Where facts come from** (Writing help → AI writer): for the AI button, Fill missing content, service texts, article topics, articles and slide ideas, choose **General knowledge too** or **Only your references and facts**. Facts about the company always come from your site only.
+
 Keep a writing reference for every service: a short **writing brief** (what to explain and an example to use), **reference links** (pages the AI reads for terms and examples) and **editorial notes** (for you and the AI, never published). Every AI writer in the studio uses them:
 
 - **Write with AI** finds the service the box is about (its section's, page's or pop-up's service, or a service named in the text) and adds that service's reference and its group's. The **Service reference** line in the AI window shows which one; pick another or **Don't use one**.

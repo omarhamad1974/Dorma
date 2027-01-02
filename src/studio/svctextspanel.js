@@ -11,6 +11,7 @@
       that one text again with an optional note ("shorter", "warmer"…); Undo puts it back. "Go there" opens the
       service in Services and categories.
    The state of each text comes from servicecheck.js (the same check as "Check every service's texts"). */
+import { knows } from './aiknow';
 import { h, clone } from './core';
 import { Store, callFunction } from './store';
 import { card, toast, touch, openPanel, Admin, expandable } from './admin';
@@ -33,7 +34,7 @@ const arabicSite = () => { const l = Store.draft && Store.draft.site && Store.dr
 /** The settings every service writer uses (cfg.ai.svcWrite): style, general knowledge, note. The lengths are in cfg.ai.lengths (ailengths.js). */
 export function svcStyle(D) {
   const P = svcPrefs();
-  return { tune: clone(P.style || (D.ai && D.ai.style) || {}), general: P.general == null ? !!(D.ai && D.ai.general) : !!P.general, note: P.note || '' };
+  return { tune: clone(P.style || (D.ai && D.ai.style) || {}), general: knows(D.ai, 'service'), note: P.note || '' };
 }
 
 export function servicesView(body, redrawAll) {

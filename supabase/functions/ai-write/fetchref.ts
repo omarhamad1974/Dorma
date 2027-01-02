@@ -4,6 +4,8 @@
 import { cleanUrls, type RefPage } from './prompt.ts';
 import { htmlToText, publicIp } from './refs.ts';
 import { htmlOutline } from './designref.ts';
+import { judgePage, MAX_FIND, type CheckedRef, type FoundRef } from './findrefs.ts';
+import { urlKey } from './urlkey.ts';
 
 const MAX_CHARS = 6000, MAX_BYTES = 1_000_000, TIMEOUT = 8000, MAX_REDIRECTS = 3;
 
@@ -63,4 +65,11 @@ export async function readOutline(url: string): Promise<{ outline: string } | { 
   const g = await readOne(url, true).catch(() => 'could not be read');
   if (typeof g === 'string') { let host = url; try { host = new URL(url).hostname; } catch { /* keep */ } return { note: `${host} ${g}` }; }
   return { outline: g.text };
+}
+
+/** Opens every proposed page and says which ones can be read and are about the subject (findRefs, checkRefs). Two that lead to one page count once. */
+export async function checkPages(found: FoundRef[], terms: string[] = []): Promise<CheckedRef[]> {
+  const list = found.slice(0, MAX_FIND), got = await Promise.all(list.map((f) => readOne(f.url).catch(() => 'could not be read')));
+  const seen = new Set<string>();
+  return list.map((f, i) => ({ ...judgePage(f, got[i], terms), asked: f.url })).filter((x) => { const k = urlKey(x.url); if (seen.has(k)) return false; seen.add(k); return true; });
 }

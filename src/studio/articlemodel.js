@@ -6,6 +6,7 @@
    Between two sections the editor can insert a Library picture or video ([[id|caption]], as the Body box already does)
    or a button ([[button:Label|target]], shown by renderProse in core.js). */
 
+import { knows } from './aiknow.js';
 import { textLengths, rangeText } from './ailengths';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -86,7 +87,7 @@ export function articleRequest(form, ctx = {}) {
     type: f.type, tone: f.tone, length: f.length, layout: f.layout === 'plain' ? 'plain' : 'headings', words: articleWords(ai, f.length), topic: String(f.topic || '').trim(), notes: String(f.notes || '').trim(),
     category: { en: (ctx.categoryName && ctx.categoryName.en) || '', ar: (ctx.categoryName && ctx.categoryName.ar) || '' },
     svcRef: ctx.svcRef || '', refs: ctx.refUrls || [], from: ctx.from,
-    brand: ai.brand || '', arabic: ai.arabic || '', avoid: ai.avoid || '', general: ai.general === true,
+    brand: ai.brand || '', arabic: ai.arabic || '', avoid: ai.avoid || '', general: knows(ai, 'article'),
     model: articleModel(ai), order: ctx.order, glossary: ctx.glossary || null,
   };
 }
@@ -95,7 +96,7 @@ export function topicsRequest(cfg, ctx = {}) {
   const ai = ctx.ai || {}, name = ctx.categoryName || {};
   const have = ((cfg && cfg.posts) || []).map((p) => txGet(p && p.title, 'en').trim() || txGet(p && p.title, 'ar').trim()).filter(Boolean);
   return { action: 'articleTopics', count: 5, category: { en: name.en || '', ar: name.ar || '' }, hint: String(ctx.hint || '').trim(), have, services: name.en || name.ar ? [] : ctx.services || [],
-    svcRef: ctx.svcRef || '', brand: ai.brand || '', avoid: ai.avoid || '', model: articleModel(ai), order: ctx.order };
+    svcRef: ctx.svcRef || '', brand: ai.brand || '', avoid: ai.avoid || '', general: knows(ai, 'topics'), model: articleModel(ai), order: ctx.order };
 }
 
 /* ---------- a body as sections ---------- */

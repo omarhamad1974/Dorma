@@ -63,3 +63,7 @@ export function askConfirm({ msg, yes, yesLabel = 'Remove', noLabel = 'Keep', ex
 
 /** Is a "delete or keep?" window showing now? */
 export const confirmOpen = () => !!OPEN;
+
+/** The same question for `if (await confirmed({ msg, yesLabel }))`: true on Yes, false on Keep.
+    (`await askConfirm(…)` does NOT wait: it returns the close function at once.) */
+export const confirmed = (o) => new Promise((ok) => { askConfirm({ ...o, yes: () => { ok(true); }, no: () => ok(false) }); });

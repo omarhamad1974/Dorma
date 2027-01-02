@@ -1,0 +1,16 @@
+/* Find references (reffinderui.js) */
+.rf-box{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,currentColor 5%,transparent)}
+.rf-box .hint:empty,.rf-found:empty,.rf-many:empty{display:none}
+.rf-found{display:flex;flex-direction:column;gap:2px}
+.rf-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.rf-tick{display:grid;place-items:center;min-width:32px;min-height:32px;cursor:pointer}
+.rf-what{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.rf-what>b,.rf-what>span{text-align:left;unicode-bidi:plaintext}
+.rf-what small{color:var(--muted)}
+.rf-row.bad .rf-what{opacity:.75}
+.rf-bad summary,.rf-file summary{cursor:pointer;padding:8px 0}
+.rf-file{display:block}
+.rf-file>*+*{margin-top:8px}
+.rf-file textarea,.rf-file select{width:100%}
+.rf-many{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.rf-h{margin:0;font-size:1rem}

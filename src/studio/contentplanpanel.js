@@ -7,7 +7,7 @@ import { h } from './core';
 import { Store, allowed, listSites, scheduleSave, loadSocial, scheduleSocialSave, saveSocial, Social } from './store';
 import { sendTarget, sendKey, findPost, findEntry, postFromPiece } from './contentsend';
 import { Admin, toast, openPanel } from './admin';
-import { askConfirm } from './confirmdlg';
+import { confirmed } from './confirmdlg';
 import { shownCategories, isServiceCat, topCategories, labelOf, levelMark } from './libcats';
 import { offCategories } from './serviceoff';
 import { Plan, loadPlan, saveTopic, topicLater, setupLater, putTopics, removeTopic } from './contentstore';
@@ -110,7 +110,7 @@ function topicView(t, redraw) {
   if (editable()) el.append(h('div', { class: 'cpl-row' },
     t.status !== 'approved' && approver() ? btn('Approve this topic', () => setStatus(t, 'approved', redraw), 'primary') : null,
     t.status === 'approved' ? btn('Take the approval back', () => setStatus(t, 'idea', redraw)) : null, t.status === 'idea' ? btn('Set aside', () => setStatus(t, 'parked', redraw)) : null, t.status === 'parked' ? btn('Back to ideas', () => setStatus(t, 'idea', redraw)) : null,
-    btn('Delete', async () => { const ok = t.pieces.filter((p) => p.status === 'approved').length; if (!(await askConfirm({ msg: 'Delete "' + topicTitle(t) + '"' + (t.pieces.length ? ' and its ' + many(t.pieces.length, 'text') + (ok ? ' (' + ok + ' approved)' : '') : '') + '? This can\'t be undone.', yesLabel: 'Delete' }))) return; if (await removeTopic(t)) { V.open = ''; redraw(); toast('Deleted'); } else toast(Plan.message); }, 'ghost')));
+    btn('Delete', async () => { const ok = t.pieces.filter((p) => p.status === 'approved').length; if (!(await confirmed({ msg: 'Delete "' + topicTitle(t) + '"' + (t.pieces.length ? ' and its ' + many(t.pieces.length, 'text') + (ok ? ' (' + ok + ' approved)' : '') : '') + '? This can\'t be undone.', yesLabel: 'Delete' }))) return; if (await removeTopic(t)) { V.open = ''; redraw(); toast('Deleted'); } else toast(Plan.message); }, 'ghost')));
 
   /* the idea */
   const tick = (label, on, set) => { const i = h('input', { type: 'checkbox' }); i.checked = on; i.disabled = locked; i.addEventListener('change', () => { set(i.checked); touch(); }); return h('label', { class: 'toggle' }, i, label); };
@@ -154,7 +154,7 @@ function pieceBox(t, p, words, redraw) {
     if (!editable()) return;
     if (p.status === 'approved') { go.append(btn('Take the approval back to change it', () => { p.status = 'draft'; topicLater(t); redraw(); })); sendRow(t, p, go, redraw); }
     else { if (approver()) go.append(btn('Approve this ' + low(p.kind), () => void approve(t, [p], redraw), 'primary', { disabled: i.stop.length ? true : null }));
-      go.append(btn('Delete', async () => { if (await askConfirm({ msg: 'Delete this ' + low(p.kind) + '? This can\'t be undone.', yesLabel: 'Delete' })) { t.pieces.splice(t.pieces.indexOf(p), 1); topicLater(t); redraw(); } }, 'ghost')); }
+      go.append(btn('Delete', async () => { if (await confirmed({ msg: 'Delete this ' + low(p.kind) + '? This can\'t be undone.', yesLabel: 'Delete' })) { t.pieces.splice(t.pieces.indexOf(p), 1); topicLater(t); redraw(); } }, 'ghost')); }
   };
   const touch = () => { p.edited = true; topicLater(t); check(); }, body = h('div', { class: 'cpl-in' });
   const parts = (arr, name, blank, draw) => {
@@ -284,6 +284,6 @@ function pillarBox(d, p, off, say, redraw) {
   const el = h('details', { class: 'cpl-part' }, h('summary', {}, h('b', { text: p.name.en || p.id }), share, p.hidden ? tag('Paused') : null), h('div', { class: 'cpl-in' }, pair('Name', p.name, setupLater, o),
     h('div', { class: 'cpl-grid' }, box('Share, %', p.share, (v) => { p.share = Math.min(100, Math.max(0, Math.round(+v || 0))); share.textContent = p.share + '%'; say(); setupLater(); }, { ...o, type: 'number' }), listBox('Series', p.series, ';', (v) => { p.series = v; setupLater(); }, { ...o, hint: 'Separate with ;' })), box('About', p.about, (v) => { p.about = v; setupLater(); }, { ...o, rows: 2 }),
     h('p', { class: 'hint', text: 'Id: ' + p.id + '. Topics are numbered from it.' }), off ? null : h('div', { class: 'cpl-row' }, btn(p.hidden ? 'Use it again' : 'Pause', () => { p.hidden = !p.hidden; setupLater(); redraw(); }),
-      used ? h('span', { class: 'hint', text: many(used, 'topic') + ' in it, so it can be paused but not deleted' }) : btn('Delete', async () => { if (await askConfirm({ msg: 'Delete the pillar "' + (p.name.en || p.id) + '"?', yesLabel: 'Delete' })) { d.pillars.splice(d.pillars.indexOf(p), 1); setupLater(); redraw(); } }, 'ghost'))));
+      used ? h('span', { class: 'hint', text: many(used, 'topic') + ' in it, so it can be paused but not deleted' }) : btn('Delete', async () => { if (await confirmed({ msg: 'Delete the pillar "' + (p.name.en || p.id) + '"?', yesLabel: 'Delete' })) { d.pillars.splice(d.pillars.indexOf(p), 1); setupLater(); redraw(); } }, 'ghost'))));
   el.open = V.newPillar === p.id; return el;
 }
