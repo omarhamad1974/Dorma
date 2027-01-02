@@ -7,6 +7,7 @@
    The style is the one Fill missing content remembers (cfg.ai.fill: style, general knowledge), and the service
    reference of the place is used when there is one. Nothing is written into the site here: the caller gets the
    words back ({ en, ar, gap, why }) and decides. */
+import { knows } from './aiknow';
 import { Store, callFunction } from './store';
 import { checkAi } from './ai';
 import { STATUS_TEXT } from './aitext';
@@ -49,7 +50,7 @@ export async function writeOneBox(row, { note = '' } = {}) {
     if (!r0) { out.why = 'This box holds facts only you know (numbers, names, prices), so the AI leaves it to you.'; return out; }
     const context = pageContext(others, [note ? 'What the editor wants here: ' + note : '']);
     const svc = svcFor(D, { obj: row.obj, text: context });
-    const r = await call(writeRequest([r0], { context, brief: note, tune: pref.style || {}, general: pref.general !== false, ai: D.ai || {}, glossary: D.glossary, svc, cfg: D }));
+    const r = await call(writeRequest([r0], { context, brief: note, tune: pref.style || {}, general: knows(D.ai, 'fill'), ai: D.ai || {}, glossary: D.glossary, svc, cfg: D }));
     if (!r.ok) return out;
     const got = applyEnglish([r0], r.items || {});
     if (!got.done.length) { out.why = r0.why || 'No English came back.'; return out; }

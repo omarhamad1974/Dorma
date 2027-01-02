@@ -10,7 +10,7 @@ import { h } from './core';
 import { Store, callFunction, saveSnapshot } from './store';
 import { askAi, isFatal, isStopped, pause, stopper } from './aicall';
 import { card, toast, touch, openPanel } from './admin';
-import { askConfirm } from './confirmdlg';
+import { confirmed } from './confirmdlg';
 import { serviceTextsLink } from './langpanel';
 import { checkAi, aiEnabled, tuneBlock } from './ai';
 import { STATUS_TEXT } from './aitext';
@@ -18,6 +18,8 @@ import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
 import { labelOf, catChain } from './libcats';
 import { parseRefs, matchEntries, applyImport, exportRefs, refsToUse, refPrompt, categoryOf, linkLoose, nameChanges, applyNames, namesToGlossary,
   serviceCats, foldersWithRef, refSettings, refCounts, refStatus, cleanRef, hasRef, hostOf, writePlan, serviceRequest, applyWritten, WRITE_PARTS, MAX_LINKS } from './svcrefs';
+import { finder, finderCard } from './reffinderui';
+import { knows } from './aiknow';
 import './svcrefs.css';
 import { lengthsLink } from './lengthspanel';
 
@@ -66,17 +68,21 @@ export function refEditor(c, onChange = () => {}) {
     box.append(
       ta('brief', 'Writing brief (what the AI should explain, an example to use)', 'e.g. Use a high-volume brochure run to explain plates, setup costs and repeatable colour.'),
       ta('briefAr', 'Writing brief in Arabic (optional)', '', 2, 'rtl'));
-    const links = h('div', { class: 'sr-links' }, h('span', { class: 'sr-lbl', text: 'Reference links (the AI reads up to 3 per request; it never copies them or presents their claims as yours)' }));
-    ((c.ref && c.ref.links) || []).forEach((l, i) => {
-      const u = h('input', { type: 'url', value: l.url || '', placeholder: 'https://…', 'aria-label': 'Link' }), n = h('input', { type: 'text', value: l.label || '', placeholder: 'Name (optional)', 'aria-label': 'Link name' });
-      u.addEventListener('change', () => { l.url = u.value.trim(); changed(); });
-      n.addEventListener('change', () => { l.label = n.value.trim(); changed(); });
-      links.append(h('div', { class: 'sr-link' }, u, n,
-        l.url ? h('a', { class: 'btn sm', href: l.url, target: '_blank', rel: 'noopener', text: 'Open' }) : null,
-        h('button', { type: 'button', class: 'btn sm danger', text: 'Remove', onclick: () => { c.ref.links.splice(i, 1); if (!cleanRef(c.ref)) delete c.ref; changed(); draw(); } })));
-    });
-    if (((c.ref && c.ref.links) || []).length < MAX_LINKS) links.append(h('button', { type: 'button', class: 'btn sm', text: 'Add a link', onclick: () => { get().links = [...(c.ref.links || []), { url: '', label: '' }]; draw(); } }));
-    box.append(links, ta('notes', 'Editorial notes (for you and the AI only; never published)', 'e.g. Ask the workshop which binding methods are done in house before publishing.', 2));
+    const links = h('div', { class: 'sr-links' });
+    const drawLinks = () => {
+    links.replaceChildren(h('span', { class: 'sr-lbl', text: 'Reference links (the AI reads up to 3 per request; it never copies them or presents their claims as yours)' }));
+      ((c.ref && c.ref.links) || []).forEach((l, i) => {
+        const u = h('input', { type: 'url', value: l.url || '', placeholder: 'https://…', 'aria-label': 'Link' }), n = h('input', { type: 'text', value: l.label || '', placeholder: 'Name (optional)', 'aria-label': 'Link name' });
+        u.addEventListener('change', () => { l.url = u.value.trim(); changed(); });
+        n.addEventListener('change', () => { l.label = n.value.trim(); changed(); });
+        links.append(h('div', { class: 'sr-link' }, u, n,
+          l.url ? h('a', { class: 'btn sm', href: l.url, target: '_blank', rel: 'noopener', text: 'Open' }) : null,
+          h('button', { type: 'button', class: 'btn sm danger', text: 'Remove', onclick: () => { c.ref.links.splice(i, 1); if (!cleanRef(c.ref)) delete c.ref; changed(); drawLinks(); } })));
+      });
+      if (((c.ref && c.ref.links) || []).length < MAX_LINKS) links.append(h('button', { type: 'button', class: 'btn sm', text: 'Add a link', onclick: () => { get().links = [...(c.ref.links || []), { url: '', label: '' }]; drawLinks(); } }));
+    };
+    drawLinks();
+    box.append(links, finder(c, () => { if (!cleanRef(c.ref)) delete c.ref; changed(); drawLinks(); }), ta('notes', 'Editorial notes (for you and the AI only; never published)', 'e.g. Ask the workshop which binding methods are done in house before publishing.', 2));
     const off = h('input', { type: 'checkbox', checked: !!(c.ref && c.ref.off) || null });
     off.addEventListener('change', () => { get().off = off.checked || undefined; if (!off.checked) delete c.ref.off; changed(); });
     box.append(h('label', { class: 'toggle' }, off, h('span', { text: 'Don\'t use it for now' })));
@@ -143,6 +149,8 @@ export function panelSvcRefs(body) {
   /* every service's reference, the missing ones first */
   body.append(card('Each service', ...(serviceCats(D).length ? refList(D) : [h('p', { class: 'hint', text: 'There are no services yet. Make the services tree under Pages and content → Services and categories.' })])));
 
+  if (serviceCats(D).length) body.append(finderCard(D, redraw));
+
   /* 1. the file */
   const fileCard = card('Your references file', h('p', { class: 'hint', text: `${n.withRef} of ${n.services} services have a reference` + (n.loose ? ` · ${n.loose} from the file not linked yet` : '') + '.' }));
   const pick = h('input', { type: 'file', accept: '.md,.markdown,.txt,text/markdown,text/plain', hidden: true });
@@ -198,7 +206,7 @@ export function panelSvcRefs(body) {
       const sel = h('select', { 'aria-label': 'Link ' + (l.en || l.ar) }, h('option', { value: '', text: 'Link to…' }), ...serviceCats(D).map((c) => h('option', { value: c.id, text: indent(D, c) + nameOf(c) + (hasRef(c) ? ' (has one: replace)' : '') })));
       sel.addEventListener('change', () => { if (sel.value && linkLoose(D, i, sel.value)) { touch(); toast('Linked.'); redraw(); } });
       box.append(h('div', { class: 'sr-mrow' }, h('span', { class: 'sr-num', text: l.num || '' }), h('span', { class: 'sr-nm' }, h('b', { text: l.en || '' }), l.ar ? h('span', { dir: 'rtl', text: ' ' + l.ar }) : null), sel,
-        h('button', { type: 'button', class: 'btn sm danger', text: 'Remove', onclick: async () => { if (await askConfirm({ msg: 'Remove "' + (l.en || l.ar) + '" from the waiting list?', yes: 'Remove' })) { S.loose.splice(i, 1); touch(); redraw(); } } })));
+        h('button', { type: 'button', class: 'btn sm danger', text: 'Remove', onclick: async () => { if (await confirmed({ msg: 'Remove "' + (l.en || l.ar) + '" from the waiting list?' })) { S.loose.splice(i, 1); touch(); redraw(); } } })));
     });
     body.append(box);
   }
@@ -269,7 +277,7 @@ function writeCard(redraw) {
   which.addEventListener('change', () => { if (P.which === 'pick') { P.only = 'all'; only.value = 'all'; } drawPick(); });
   const note = h('textarea', { rows: 2, placeholder: 'Optional note for every service, e.g. mention that design and production are under one roof.', 'aria-label': 'Note' });
   const st = { tune: { ...(D.ai.style || {}) }, presetId: '', refs: new Set(), extra: '', open: false };
-  const general = h('input', { type: 'checkbox', checked: D.ai.general === true || null });
+  const general = h('input', { type: 'checkbox', checked: knows(D.ai, 'service') || null });
   const line = h('p', { class: 'hint' });
   const go = h('button', { type: 'button', class: 'btn primary', text: 'Write every service' });
   const plan = () => writePlan(D, { parts: P.parts, only: P.only, which: P.which, arabic: arabicSite(), ids: [...picked] });

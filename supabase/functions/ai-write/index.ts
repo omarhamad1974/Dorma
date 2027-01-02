@@ -14,7 +14,8 @@
    Deployed by the "Supabase" GitHub workflow on merge to main. */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch, cleanFill, fillBody, readFill, cleanUrls } from './prompt.ts';
-import { readRefs, readOutline } from './fetchref.ts';
+import { readRefs, readOutline, checkPages } from './fetchref.ts';
+import { cleanFindRefs, findRefsBody, readFindRefs, MAX_FIND } from './findrefs.ts';
 import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
 import { cleanDesignRef, designRefBody, readDesignRef } from './designref.ts';
@@ -65,6 +66,15 @@ Deno.serve(async (req) => {
     return reply({ ok: true, ready: PROVIDER_IDS.some((p) => have[p]), providers: have, used: t.used || 0, limit: dayLimit });
   }
 
+  /* checkRefs: opens links brought in from a file, to say which ones can be read; no AI, so it does not count as a use */
+  if (body?.action === 'checkRefs') {
+    const { data, error } = await sb.rpc('ai_today');
+    if (error) return fail('signed_out', 'Your sign-in could not be checked. Sign in again and retry.');
+    if (!(data as { editor?: boolean })?.editor) return fail('not_editor', 'Only studio editors can use this.');
+    const urls = cleanUrls(body.urls, MAX_FIND);
+    return reply({ ok: true, pages: await checkPages(urls.map((url) => ({ url, title: '', why: '', publisher: '' }))) });
+  }
+
   /* translateBatch: many boxes of one page or modal into Arabic at once (studio → Translate this page); one use per batch */
   const batch = body?.action === 'translateBatch' ? cleanBatch(body) : null;
   if (typeof batch === 'string') return fail('bad_request', batch);
@@ -92,12 +102,15 @@ Deno.serve(async (req) => {
   /* davinci: new section layouts or page styles for the templates library, from an idea, a picture or a link the editor likes (Design → Da Vinci); places and looks only, never words; one use */
   const dv = body?.action === 'davinci' ? cleanDaVinci(body) : null;
   if (typeof dv === 'string') return fail('bad_request', dv);
-  const r = batch || cmd || fill || ref || svc || art || top || sld || dv ? null : cleanRequest(body);
+  /* findRefs: reference pages for one service or folder, each one opened before it is shown (Service facts for AI → Find references); one use */
+  const fnd = body?.action === 'findRefs' ? cleanFindRefs(body) : null;
+  if (typeof fnd === 'string') return fail('bad_request', fnd);
+  const r = batch || cmd || fill || ref || svc || art || top || sld || dv || fnd ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* whose website this is: the site's own fact sheet, so every text is written as that company */
   const company = cleanCompany(body.company);
-  for (const x of [batch, cmd, fill, svc, art, top, sld, r]) if (x && typeof x === 'object') x.company = company;
+  for (const x of [batch, cmd, fill, svc, art, top, sld, fnd, r]) if (x && typeof x === 'object') x.company = company;
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
   if (body.glossary && (batch || fill || svc || art || sld || r)) {
@@ -133,7 +146,7 @@ Deno.serve(async (req) => {
   const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : [...MODELS[choice]];
   /* articles and slide ideas ask for Flash; its free uses are counted apart from Flash-Lite's, so Lite is tried before the other services */
   if ((art || top || sld || dv) && choice === 'flash') geminiModels.push(...MODELS.lite);
-  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : top ? topicsBody(top, model) : sld ? slideIdeasBody(sld, model) : ref ? designRefBody(ref, model) : dv ? daVinciBody(dv, model) : geminiBody(r!, model);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : top ? topicsBody(top, model) : fnd ? findRefsBody(fnd, model) : sld ? slideIdeasBody(sld, model) : ref ? designRefBody(ref, model) : dv ? daVinciBody(dv, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
@@ -199,6 +212,11 @@ Deno.serve(async (req) => {
         const got = readTopics(top, json);
         if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to suggest topics. Try another service or hint.`); why = 'empty'; break; }
         return reply({ ok: true, topics: got.topics, ...extra });
+      }
+      if (fnd) {
+        const got = readFindRefs(fnd, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to look for references. Try another service.`); why = 'empty'; break; }
+        return reply({ ok: true, pages: await checkPages(got.pages, got.terms), ...extra });
       }
       if (sld) {
         const got = readSlideIdeas(sld, json);

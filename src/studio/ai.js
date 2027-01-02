@@ -17,6 +17,7 @@ import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestB
 import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/glossary';
 import { svcRefRow, svcFor } from './svcrefsui';
 import { sheetNote } from './factsheetui';
+import { KNOW_STEPS, knows, setKnows } from './aiknow';
 import { isSystem } from './dormax';
 import { lengthsCard, openLengths } from './lengthspanel';
 import { boxWords, rangeText } from './ailengths';
@@ -333,11 +334,11 @@ export function panelAI(body){
   body.append(card("Set up (one time)",setup));
   body.append(card("Settings",fieldsFor(D.ai,[
     ["enabled","toggle","Show the AI buttons beside text boxes"],
-    ["general","toggle","Use general industry knowledge by default (how offset or digital printing works, materials, finishing…). Facts about the company still come only from the site and the notes below"],
     ["model","select","Gemini model",{options:[["flash","Gemini Flash: better writing (recommended)"],["lite","Gemini Flash-Lite: lighter, more free uses per day"]],preview:false}],
     ["articleModel","select","Gemini model for articles",{options:[["flash","Gemini Flash: better writing (recommended)"],["same","The same as above"]],preview:false,hint:"Used by News and articles → Create an article with AI. When Flash is out of free uses, Flash-Lite is tried next."}],
     ["order","select","When Gemini is busy",{options:AI_ORDERS,preview:false}],
   ])));
+  body.append(knowCard(D));
   body.append(voiceCard());
   body.append(card("What the AI should know",
     h("p",{class:"adm-intro",style:"margin:0",text:"Sent with every request. Facts about the company come only from the company fact sheet, these notes, the box you are writing in and the boxes around it. It never invents clients, projects, numbers or results, or says the company offers something the site doesn't; where a fact is missing it writes [To be supplied] so you can fill it in. With general industry knowledge on, it may also explain topics in general terms (for example how offset printing differs from digital)."}),
@@ -498,3 +499,17 @@ function tryIt(){
 }
 
 export { toText, fromText };
+
+/* Where facts come from: general knowledge of the trade or only the site's own references, for each kind of text (aiknow.js) */
+function knowCard(D){
+  const row=([k,label,hint])=>{
+    const s=h("select",{"aria-label":label},h("option",{value:"general",text:"General knowledge too"}),h("option",{value:"own",text:"Only your references and facts"}));
+    s.value=knows(D.ai,k)?"general":"own"; s.addEventListener("change",()=>{ setKnows(D.ai,k,s.value==="general"); scheduleSave(); draw(); });
+    return h("label",{class:"ai-know field"},h("span",{},h("b",{text:label}),h("small",{class:"hint",text:hint})),s);
+  };
+  const rows=h("div",{class:"ai-knows"}), draw=()=>rows.replaceChildren(...KNOW_STEPS.map(row)); draw();
+  return card("Where facts come from",
+    h("p",{class:"adm-intro",style:"margin:0",text:"For each kind of text: may the AI explain the trade from its general knowledge, or use only your service references, notes and company fact sheet? Facts about the company itself always come from your site. With \"Only your references\" a missing fact is left as [To be supplied]."}),
+    rows,
+    h("div",{class:"ai-row"},h("button",{type:"button",class:"btn sm",text:"Find references for your services",onclick:()=>openPanel("svcRefs")})));
+}

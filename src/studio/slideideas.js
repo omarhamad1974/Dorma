@@ -2,6 +2,7 @@
    Studio › a hero carousel › Slide ideas: new slides about the services you pick, written by the AI (ai-write action
    slideIdeas), with a picture and buttons from the site itself. No page or browser code here, so tests/slideideas.test.ts
    can check it. The card is in slideideaspanel.js. */
+import { knows } from './aiknow.js';
 import { textLengths } from './ailengths';
 import { articleModel } from './articlemodel';
 import { catChain } from './libcats';
@@ -32,7 +33,7 @@ export function ideasRequest(cfg, sec, { services = [], count = 5, angle = '', s
     now: [...((sec && sec.slides) || []).filter(Boolean).map((s) => ({ label: tx(s.eyebrow, 'en'), title: tx(s.title, 'en') || tx(s.title, 'ar'), text: tx(s.lede, 'en') })),
       ...shown.map((s) => ({ label: s.label.en, title: s.title.en, text: s.text.en }))],
     words: { title: len.slideTitle, text: len.slideText }, svcRef: refPrompt(cfg, refIds).text,
-    brand: ai.brand || '', arabicNotes: ai.arabic || '', avoid: ai.avoid || '', general: ai.general === true, model: articleModel(ai), order, glossary,
+    brand: ai.brand || '', arabicNotes: ai.arabic || '', avoid: ai.avoid || '', general: knows(ai, 'slides'), model: articleModel(ai), order, glossary,
   };
 }
 

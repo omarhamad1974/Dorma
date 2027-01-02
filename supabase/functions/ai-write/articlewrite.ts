@@ -268,6 +268,8 @@ export interface TopicsRequest {
   /** other services of the site, when no service was picked */
   services: string[];
   svcRef: string; brand: string; avoid: string; company?: Company;
+  /** false = only questions the notes, the service reference and the fact sheet can answer */
+  general: boolean;
 }
 export interface TopicIdea { topic: string; why: string; type: ArticleType }
 
@@ -280,7 +282,7 @@ export function cleanTopics(body: unknown): TopicsRequest | string {
   if (!category.en && !category.ar && !services.length) return 'Choose a service first, so the ideas are about it.';
   return { action: 'articleTopics', count: Math.max(3, Math.min(8, Math.round(Number(b.count)) || 5)), category, hint: one(b.hint, 300),
     have: strs(b.have).map((x) => one(x, 160)).filter(Boolean).slice(0, 60), services,
-    svcRef: cut(b.svcRef, LIMITS.svcRef), brand: cut(b.brand, LIMITS.brand), avoid: cut(b.avoid, LIMITS.short) };
+    svcRef: cut(b.svcRef, LIMITS.svcRef), brand: cut(b.brand, LIMITS.brand), avoid: cut(b.avoid, LIMITS.short), general: b.general !== false };
 }
 
 export function topicsBody(r: TopicsRequest, model: string): Record<string, unknown> {
@@ -293,6 +295,7 @@ export function topicsBody(r: TopicsRequest, model: string): Record<string, unkn
     'Never mention clients, prices, numbers or results, and never say the company offers something the notes do not say.',
     'Do not repeat or reword an article the site already has.',
   ];
+  if (!r.general) rules.push('Suggest only topics that the service reference, the company fact sheet and the brand notes below already give enough to write about. Do not use outside knowledge; fewer topics is fine.');
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
   const sheet = sheetBlock(r.company); if (sheet) rules.push('', sheet);
