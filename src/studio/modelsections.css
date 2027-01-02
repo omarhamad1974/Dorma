@@ -73,12 +73,13 @@
 .md3-say p,.md3-card p{color:var(--text-c,var(--muted))}
 .md3-say .h3,.md3-card .h3{font-size:clamp(1.5rem,2.4vw,2.2rem)}
 .md3-count:empty{display:none}
-.md3-rail{grid-column:1/-1;display:flex;gap:12px;overflow-x:auto;padding:4px 4px 12px;scrollbar-width:thin;scroll-snap-type:x proximity;min-width:0}
-.md3-tab{flex:0 0 clamp(116px,12vw,156px);display:grid;gap:4px;padding:10px;border:1px solid var(--faint);border-radius:var(--radius,14px);background:none;color:var(--fg);font:500 .86rem/1.3 var(--body);text-align:center;cursor:pointer;scroll-snap-align:center;transition:border-color .2s,background .2s}
+.md3-rail{grid-column:1/-1;display:flex;gap:12px;overflow-x:auto;padding:4px 4px 12px;scrollbar-width:thin;min-width:0}
+/* the picture keeps its own height (a stretched row made it wider than the box and pushed everything to one side); the name sits in the middle of the rest */
+.md3-tab{flex:0 0 clamp(116px,12vw,156px);display:grid;grid-template:auto 1fr/minmax(0,1fr);align-items:center;gap:4px;padding:10px;border:1px solid var(--faint);border-radius:var(--radius,14px);background:none;color:var(--fg);font:500 .86rem/1.3 var(--body);text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
 .md3-tab b{font-weight:500}
 .md3-tab:hover{border-color:var(--accent-line)}
 .md3-tab.on{border-color:var(--accent);background:var(--accent-soft)}
-.md3-pic{display:block;aspect-ratio:4/3}
+.md3-pic{display:block;min-width:0;aspect-ratio:4/3}
 .md3-pic img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .35s}
 .md3-tab:hover img{transform:scale(1.06)}
 .md3-g-beside .md3-show{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,.9fr)}
