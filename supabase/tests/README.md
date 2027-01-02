@@ -16,6 +16,7 @@ psql -d t -f supabase/tests/socialpost.sql               # Post now: the Buffer 
 psql -d t -f supabase/tests/dish.sql                     # Dish of the Day: one plate per task, roles, guest links (0031)
 psql -d t -f supabase/tests/printcosts.sql              # print costs: the owner and roles with the area only (0034)
 psql -d t -f supabase/tests/contentplan.sql              # content plan: the Social area only, approving needs Publish (0036)
+psql -d t -f supabase/tests/dormax.sql                   # Dorma X: saved, never published, never deleted (0037)
 ```
 
 Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.

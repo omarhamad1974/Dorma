@@ -152,7 +152,7 @@ export function mountWayfinding(root, api) {
   const upBtn = h('button', { class: 'wf-up', type: 'button' });
   const status = h('button', { class: 'wf-status', type: 'button', 'aria-haspopup': 'dialog', onclick: () => openChanges() });
   const tabs = h('div', { class: 'wf-tabs', role: 'tablist', 'aria-label': 'Studio areas' });
-  TABS.forEach(([g, l, ic]) => tabs.append(h('button', { type: 'button', role: 'tab', 'data-wf': g, 'data-g': g === 'more' ? null : g, html: ic + '<span>' + l + '</span>', onclick: () => g === 'more' ? openMore() : goGroup(g) })));
+  TABS.filter(([g]) => !api.system || g === 'more' || api.groups.some((G) => G[0] === g)).forEach(([g, l, ic]) => tabs.append(h('button', { type: 'button', role: 'tab', 'data-wf': g, 'data-g': g === 'more' ? null : g, html: ic + '<span>' + l + '</span>', onclick: () => g === 'more' ? openMore() : goGroup(g) })));
   const dock = h('div', { class: 'wf-dock' }, h('div', { class: 'wf-strip' }, upBtn, status), tabs);
   root.append(dock);
 
@@ -186,13 +186,13 @@ export function mountWayfinding(root, api) {
   function drawStatus() {
     const st = api.store.Store.status, diff = api.store.draftDiffers();
     const n = diff ? changes.length : 0;
-    let cls = 'ok', text = 'Live is up to date';
+    let cls = 'ok', text = api.system ? 'Saved' : 'Live is up to date';
     if (st === 'saving' || st === 'pending') { cls = 'saving'; text = st === 'saving' ? 'Saving…' : 'Unsaved changes'; }
     else if (st === 'error') { cls = 'err'; text = api.store.Store.statusMsg || "Couldn't save"; }
     else if (diff) { cls = 'diff'; text = n ? n + (n === 1 ? ' change' : ' changes') + ' not live' : 'Not live yet'; }
     const send = diff && api.cantPublish && api.cantPublish().length > 0;
     status.className = 'wf-status ' + cls; status.innerHTML = '<i></i><span>' + esc(text) + '</span>' + (diff && st !== 'error' ? '<b>' + (send ? 'Send' : 'Publish') + '</b>' : '');
-    status.title = diff ? 'See what changed and publish' : 'Everything is live';
+    status.title = diff ? 'See what changed and publish' : api.system ? 'Your changes are saved' : 'Everything is live';
   }
   function countChanges() { clearTimeout(countTimer); countTimer = setTimeout(() => { const S = api.store.Store; changes = api.store.draftDiffers() ? changeList(S.draft, S.live) : []; drawStatus(); }, 500); }
 
@@ -342,7 +342,7 @@ export function mountWayfinding(root, api) {
     const tile = t => { const n = tileCount(t, badges);
       return h('button', { type: 'button', class: 'wf-tile', 'data-tile': t.id, onclick: () => { closeSheet(); setFocus(null); if (t.act && api[t.act]) api[t.act](); else go({ panel: t.panel, first: t.first }); } },
         h('span', { class: 'wf-tile-i', html: I[t.icon] || I.chev }), h('b', { text: t.label }), n ? h('span', { class: 'adm-badge', 'aria-label': n + ' new', text: n > 99 ? '99+' : String(n) }) : null); };
-    const tapEdit = api.preview ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
+    const tapEdit = api.preview && !api.system ? h('button', { type: 'button', class: 'wf-tapedit', onclick: () => { closeSheet(); api.preview(); } },
       h('span', { class: 'wf-tile-i', html: I.pick }), h('span', { class: 'wf-row-t' }, h('b', { text: 'Tap to edit' }), h('small', { text: 'Open the site and tap what you want to change' })), h('span', { class: 'wf-row-i', html: I.chev })) : null;
     /* the team's board has its own button here, whatever tiles the person chose */
     const dish = allowed('dish') ? h('button', { type: 'button', class: 'wf-tapedit wf-dish', onclick: () => { closeSheet(); setFocus(null); api.openPanel('dish'); } },
@@ -361,8 +361,8 @@ export function mountWayfinding(root, api) {
       h('i', {}), h('span', { text: changes.length ? changes.length + (changes.length === 1 ? ' change' : ' changes') + ' not live yet' : 'Changes not live yet' }), h('b', { text: 'See and publish' })) : null;
     const quick = h('div', { class: 'wf-quick' },
       W ? null : h('button', { class: 'btn', type: 'button', html: I.tune + 'Choose my tiles', onclick: () => openTiles() }),
-      h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
-      h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }));
+      api.system ? null : h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
+      api.system ? null : h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }));
     const areas = W ? h('section', { class: 'wf-sec' }, h('h3', { html: I.outline + '<span>' + esc(W.label) + ' tabs</span>' }),
       h('div', { class: 'wf-list' }, workspacePanels(ws, allowed).map(k => row(panelLabel(k), tabSay(k), () => { closeSheet(); setFocus(null); api.openPanel(k); }))),
       h('button', { type: 'button', class: 'btn sm', text: 'Show every area', onclick: () => { api.setWorkspace(''); openStart(); } }))
@@ -437,11 +437,11 @@ export function mountWayfinding(root, api) {
       return h('label', { class: 'wf-tog' }, i, h('span', {}, h('b', { text: label }), h('small', { text: hint }))); };
     openSheet('More', [
       h('div', { class: 'wf-list' }, others.map(G => row(G[1], G[3].map(panelLabel).join(' · '), () => openGroup(G), I.chev, G[0] === 'clients' && api.badges && api.badges().unread ? h('span', { class: 'adm-badge', text: String(api.badges().unread) }) : null))),
-      h('section', { class: 'wf-sec' }, h('h3', { html: '<span>Make something new</span>' }), nm),
+      nm ? h('section', { class: 'wf-sec' }, h('h3', { html: '<span>Make something new</span>' }), nm) : null,
       h('div', { class: 'wf-quick' },
         h('button', { class: 'btn', type: 'button', html: I.home + 'Quick mode and search', onclick: () => openStart() }),
-        h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
-        h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }),
+        api.system ? null : h('button', { class: 'btn', type: 'button', text: 'View site', onclick: () => { closeSheet(); api.viewSite(); } }),
+        api.system ? null : h('button', { class: 'btn', type: 'button', text: 'Full page', onclick: () => { closeSheet(); api.previewDraft(); } }),
         api.fresh ? h('button', { class: 'btn', type: 'button', text: 'Reload fresh', onclick: () => { closeSheet(); api.fresh(); } }) : null,
         root.querySelector('.vc-fab') ? h('button', { class: 'btn', type: 'button', html: I.mic + 'Voice commands', onclick: () => { closeSheet(); const f = root.querySelector('.vc-fab'); if (f) f.click(); } }) : null,
         h('button', { class: 'btn', type: 'button', text: api.modeLabel(), onclick: () => { api.toggleMode(); closeSheet(); } }),

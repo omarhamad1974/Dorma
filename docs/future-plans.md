@@ -28,8 +28,8 @@ Omar's rules for the build: phase by phase, merge each one when it is done and t
 |---|---|---|
 | Tidy | Hide 46 ready sections and 30 page starters that repeat others | Done 2 Jan |
 | 1 | Company fact sheet per site; the AI writes as the site's own company | Done 2 Jan. Left: Dorma's own sheet, after Omar reads it |
-| 2 | Dorma X gets its own private place and address, starting as a cleaned copy of Dorma's global parts | Next |
-| 3 | Sites take categories, services, references, sentences and Library folders from it, or make their own copy | |
+| 2 | Dorma X gets its own private place and address, starting as a cleaned copy of Dorma's global parts | Done 2 Jan. Omar presses Set up Dorma X |
+| 3 | Sites take categories, services, references, sentences and Library folders from it, or make their own copy; `{company}` becomes the site's name | Next |
 | 4 | Dorma becomes a client site (backup, then a before and after check) | |
 | 10 | Reference finder: a free AI proposes references per service or category with their sources, the admin picks; general knowledge on or off and a choice of AI (free, or Claude) on each step; the same for pillars, topics and articles | Best before 5 and 6 |
 | 5 | Content pillars per company | |

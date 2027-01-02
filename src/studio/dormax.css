@@ -1,0 +1,7 @@
+/* Site care › Other sites › Dorma X (dormaxpanel.js), and the studio of Dorma X itself */
+.adm .dx-folders{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
+.adm .dx-folders label{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;height:100%;padding:10px 12px;border:1px solid var(--faint);border-radius:9px;background:var(--field-bg);cursor:pointer}
+.adm .dx-folders small{flex-basis:100%;color:var(--muted);font-size:.78rem;padding-inline-start:26px}
+.adm .dx-sum{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--faint);border-inline-start:3px solid var(--accent);border-radius:9px}
+.adm .dx-sum p{margin:0;font-size:.9rem;line-height:1.5}
+.adm .dx-err{margin:0;color:var(--warn)}

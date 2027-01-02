@@ -23,6 +23,7 @@ import { markMany } from './webmark';
 import { takesService, toFill } from './followservice';
 import { pickedCategory } from './followui';
 import { sentencesCard } from './sentencesui';
+import { isSystem } from './dormax';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const catName = (D, id) => (id ? plain(categoryLabel(D, id)) || id : '');
@@ -35,7 +36,7 @@ export function panelCategories(body) {
   const redraw = () => openPanel('categories');
   const grouped = D.categories.some((c) => c && c.parent);
   const tools = h('div', { class: 'row-tools' });
-  if (hasServices(D)) tools.append(h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Create from services', title: 'Pick any part of the tree, then make a page, a pop-up, a carousel, tabs or a section', onclick: () => createFromServices() }));
+  if (hasServices(D) && !isSystem(Store.siteId)) tools.append(h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Create from services', title: 'Pick any part of the tree, then make a page, a pop-up, a carousel, tabs or a section', onclick: () => createFromServices() }));
   if (lastGroup) tools.append(h('button', { class: 'btn sm', type: 'button', text: 'Undo the grouping', onclick: () => { lastGroup.undo(); lastGroup = null; touch(); redraw(); toast('Back as it was.'); } }));
   else if (!grouped) tools.append(h('button', { class: 'btn sm primary', type: 'button', html: IC.plus + 'Group under Agency and Printing & Production',
     title: 'Adds the two divisions as main categories and puts Brand, Photo & Video, Digital and Events under Agency, and Print, Signage, Gifts and Exhibitions under Printing & Production. You can change any of them after.',
@@ -56,7 +57,7 @@ export function panelCategories(body) {
     h('p', { class: 'hint', style: 'margin:0', text: 'Your services tree: company › service group › service. Each service is edited here once: its icon, colour, short line, cover and sentences (open "Icon, colour…" on its row). Make from this builds a page, a pop-up, a carousel or a section from any service, and it keeps following the tree. Sits: which one it is under; its whole branch moves with it. Its page: the page about it. The arrow on a company or group folds it; Fold all and Unfold all are at the top of the list.' }),
     svcEd));
   if (!isObj(D.site.serviceLook)) D.site.serviceLook = serviceLookSettings(D);
-  body.append(card('Where service icons show', fieldsFor(D.site.serviceLook, [
+  if (!isSystem(Store.siteId)) body.append(card('Where service icons show', fieldsFor(D.site.serviceLook, [
     ['on', 'toggle', 'Use service icons and colours'],
     ['items', 'toggle', 'Items and cards that open a service (linked items, cards, rows, Services sections, moving strips, tile grids)'],
     ['flows', 'toggle', 'Flow buttons that open a service'],

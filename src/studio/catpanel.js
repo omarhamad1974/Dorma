@@ -7,6 +7,7 @@ import { h, plain, categoryLabel } from './core';
 import { Store } from './store';
 import { F, IC, toast, touch, confirmInline, LIB, PICK, NEWCAT, openPanel, Admin } from './admin';
 import { uid } from './core';
+import { isSystem } from './dormax'; // Dorma X has no pages or pop-ups: what is about them isn't asked there
 import { makeFromCategory, MAKE_WHAT, OPENS, SERVICE_OPENS, LEVELS, CARD_PICS, serviceChoices } from './servicesfill';
 import { OPT } from './data';
 import { iconSvg, sanitizeSvg } from './core';
@@ -140,7 +141,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
         onclick: () => { setCategoryHidden(D, c.id, !c.hidden); if (c.hidden && LIB.cat === c.id) LIB.cat = ""; changed(); } });
       /* services only: take it (and every service under it) off the site for now, everywhere it shows */
       const svc = isServiceCat(D, c.id), offUp = svc && !c.off && catChain(D, c.id).slice(1).some(x => x.off);
-      const off = !svc ? null : h("button", { class: "btn sm" + (c.off || offUp ? " is-off" : ""), type: "button", "aria-pressed": String(!!c.off), disabled: offUp,
+      const shared = isSystem(Store.siteId), off = !svc || shared ? null : h("button", { class: "btn sm" + (c.off || offUp ? " is-off" : ""), type: "button", "aria-pressed": String(!!c.off), disabled: offUp,
         title: offUp ? "A service above it is hidden for now, so this one is too." : c.off ? "Hidden from the site for now, with every service under it: its page, its pop-up and every link, card or button to them. Press to put it back." : "Take it off the site for now, with every service under it: its page, its pop-up and every link, card or button to them disappear until you put it back.",
         text: c.off || offUp ? "Hidden for now" : "On the site",
         onclick: () => { if (c.off) delete c.off; else c.off = true; changed();
@@ -172,7 +173,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
         (D.pages || []).forEach(p => pg.append(h("option", { value: p.id, text: "Page: " + (plain(p.title) || p.id), selected: c.page === p.id })));
         pg.addEventListener("change", () => { if (pg.value) c.page = pg.value; else delete c.page; touch(); onChange(); });
         row.append(h("span", { class: "cat-ed-more" }, kind ? h("label", { class: "toggle cat-ed-svc", title: "Services make the services tree (company › service group › service) and can make pages, pop-ups and carousels. Library folders (backgrounds, client logos, office photos…) only sort files and never show as services." }, kind, h("span", { text: "This is a service" })) : null,
-          h("label", { text: "Sits" }), par, h("label", { text: "Its page" }), pg));
+          h("label", { text: "Sits" }), par, ...(shared ? [] : [h("label", { text: "Its page" }), pg])));
       }
       /* services: the one record of a service (icon, colour, short line, cover, sentences) and "Make from this"; Library folders: their texts and voice */
       if (full || only === "other") {
@@ -238,7 +239,7 @@ function categoryEditor(onChange = () => {}, { full = false, only = '' } = {}) {
             ...(PKF[c.popKind] || []).map(([k, kind, label, o]) => F(pk, k, kind, label, o || {}, pkSave))); say(); };
           pkDraw();
           const popPage = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Its pop-up and page" + (c.opens || c.popCta || c.moreBtn || c.pageBtn || c.guide || c.guideOff || c.popKind ? " ✓" : "") }), opens, pkBox, popCta, guide, btns);
-          det.append(part(c.id, "look", "Icon and colour", look), part(c.id, "words", "Short name and descriptions", short, line, hideDesc, desc), part(c.id, "pics", "Cover, 3D model and card picture", cover, mod, card), popPage, refDet, voicePart(c, onChange), part(c.id, "bank", "Sentences for carousels and videos" + (nLines ? " · " + nLines : ""), bank), h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
+          det.append(part(c.id, "look", "Icon and colour", look), part(c.id, "words", "Short name and descriptions", short, line, hideDesc, desc), part(c.id, "pics", "Cover, 3D model and card picture", cover, mod, card), shared ? "" : popPage, refDet, voicePart(c, onChange), part(c.id, "bank", "Sentences for carousels and videos" + (nLines ? " · " + nLines : ""), bank), shared ? "" : h("div", { class: "cat-ed-make" }, make, h("span", { class: "hint", text: c.page ? "It has a page already; a new page doesn't replace it." : "A new page becomes its page." })));
         } else { /* a folder about one thing (an event, the office) holds the same things as a service, without a tree */
           const ref = h("details", { class: "cat-ed-part cat-ed-ref" }, h("summary", { text: "Writing reference for the AI" + (hasRef(c) ? " ✓" : "") }));
           ref.addEventListener("toggle", () => { if (ref.open && ref.childNodes.length < 2) ref.append(refEditor(c)); });
