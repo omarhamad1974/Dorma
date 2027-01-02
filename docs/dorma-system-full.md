@@ -8,7 +8,7 @@ It follows the code on `main` as of **31 December 2026** (up to pull request #32
 - [`admin-manual.md`](admin-manual.md): how to use every screen, step by step.
 - [`future-plans.md`](future-plans.md): what is planned, parked, or waiting for a decision.
 - [`HANDOFF.md`](HANDOFF.md): the working log for the next developer or AI session (what was done when, and why).
-- [`../CLAUDE.md`](../CLAUDE.md): the code map, file by file.
+- [`../CLAUDE.md`](../CLAUDE.md): the short guide to the code; the code map, file by file, is in [`map/`](map/).
 
 **Contents**
 1. [In one page](#1-in-one-page)

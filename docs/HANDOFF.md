@@ -4,7 +4,7 @@ A short note for any new Claude session (any account) picking up Dorma work. Las
 Update the "Recently done" and "Pending" lists whenever a PR merges or a plan changes, and keep the copy in the
 project files (`dorma/handoff.md`) the same as this file.
 
-For how the code is laid out, see [`CLAUDE.md`](../CLAUDE.md). For the editor's view, see [`docs/admin-manual.md`](admin-manual.md).
+For how the code is laid out, see [`CLAUDE.md`](../CLAUDE.md) (short, loaded in every session) and the area files it lists in [`map/`](map/): **new rows go in the area file, not in `CLAUDE.md`**. Where this file says "a row in `CLAUDE.md`", the row is now in `map/`. For the editor's view, see [`docs/admin-manual.md`](admin-manual.md).
 
 ## Start here (state on 31 Dec 2026)
 
@@ -50,6 +50,7 @@ Code notes that belong to those plans:
 - **Dorma X phase 2: its own place** (2 Jan): the row `dorma-x` of the table `sites`, a private draft that is never published (studio and migration 0037 both refuse) and can't be deleted from the studio. Opens at `<Dorma address>/dorma-x/` (made by `scripts/sites.mjs`) or `?site=dorma-x#admin`, with only the tabs of shared parts (`dormax.js SYSTEM_TABS`). Omar makes it himself with one press in Site care → Other sites → **Set up Dorma X…**: services with texts, sentences and facts, general Library folders (same stored files, no copies), approved wording, icons. Dorma's name in a text became `{company}`; phase 3 must put the site's own name there. `listSites()` leaves it out; `SystemSite.row` has it.
 
 - **Centring on phones** (2 Jan): the small picture boxes under a 3D Product gallery, centred calls to action (coupon) and the Draft preview bar are centred on phones (`modelsections.css`, `fresh.css`, `styles.css`). A picture with `aspect-ratio` inside a grid box must sit in an `auto` row: a stretched row makes it wider than the box.
+- **Short guide for Claude** (2 Jan, Omar said yes to trimming it): `CLAUDE.md` went from about 117,000 to 10,000 characters, so each session starts with far fewer tokens. Every row of its table moved word for word to `docs/map/`, by area. `tests/guide.test.ts` keeps it short.
 - **Natural Arabic in the AI writer** (2 Jan, Omar: "Okay, do this"): every request that writes Arabic carries a short list of stock phrases to leave out (علاوة على ذلك, من المهم الإشارة إلى…), active verbs instead of "تم", and no added claims (`ai-write/arabicstyle.ts`). Approved wording and his Arabic notes still win. From the review of GitHub skills for Claude: none is installed.
 - **Dorma X phase 1: company fact sheet and template tidy** (2 Jan): each site has its own fact sheet (form and .md file) and the AI writes as that company; no instruction names Dorma any more (`factsheet.js`, `ai-write/company.ts`). 46 ready sections and 30 page starters that repeated others left the lists, none deleted (`blocks.js NEAR_COPIES`, `shownStarters`). Dorma's own sheet is ready as a file; Omar was asked whether to fill it in.
 
