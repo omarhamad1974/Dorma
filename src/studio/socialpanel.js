@@ -109,7 +109,7 @@ async function downloadCrop(D,id,plat,fmtKey,name){
   if (m.kind==="video"||m.kind==="article"){ toast("Pick a picture: videos can't be cropped here."); return; }
   try {
     const blob=await cropBlob(D,id,plat,fmtKey);
-    const a=h("a",{href:URL.createObjectURL(blob),download:(name||"dorma-post")+"-"+plat+"-"+w+"x"+hh+".jpg"}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    const a=h("a",{href:URL.createObjectURL(blob),download:(name||(Store.siteId||"dorma")+"-post")+"-"+plat+"-"+w+"x"+hh+".jpg"}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast("Picture saved at "+w+"×"+hh+".");
   } catch { toast("Couldn't make the picture. Try another one, or download it from the Library."); }
 }
@@ -217,7 +217,7 @@ function entryRow(D,SS,e,redraw){
     L.forEach(l=>{ if (!e.slides[l]) return; const t=h("textarea",{class:"soc-text",rows:6}); t.value=e.slides[l]; if (l==="ar"){ t.dir="rtl"; t.lang="ar"; } t.addEventListener("input",()=>{ e.slides[l]=t.value; save(); });
       sc.append(h("div",{class:"soc-cap"},h("div",{class:"soc-cap-head"},h("b",{text:"Swipe pictures · "+LANG_NAME[l]}),h("span",{class:"grow"}),copyBtn(()=>t.value)),t)); });
     ed.append(sc); }
-  ed.append(pic,meta,postNowRow(e,{ langs:L, redraw, makePicture:x=>cropBlob(D,x.image,x.platform,x.format) }),h("div",{class:"soc-actions"},
+  ed.append(pic,meta,Store.siteId?h("p",{class:"hint",text:"Save the picture, copy the text and post it from the company's own page, then set the status to Posted."}):postNowRow(e,{ langs:L, redraw, makePicture:x=>cropBlob(D,x.image,x.platform,x.format) }),h("div",{class:"soc-actions"},
     openButton(SS,e),
     h("button",{class:"btn sm",type:"button",html:IC.copy+"Duplicate",onclick:()=>{ const c={...JSON.parse(JSON.stringify(e)),id:newEntry({date:e.date,platform:e.platform}).id,status:"planned",group:"",externalId:"",postedAt:"",url:"",send:null}; SS.posts.push(c); CAL.open=c.id; save(); redraw(); }}),
     h("button",{class:"btn danger sm",type:"button",text:"Delete",onclick:ev=>confirmInline(ev.currentTarget,"Delete this planned post?",()=>{ SS.posts.splice(SS.posts.indexOf(e),1); save(); redraw(); },"Delete")})));
@@ -233,7 +233,7 @@ function panelSocialSet(body){
       sField(SS,"siteUrl","Site address",{wide:true,placeholder:SOCIAL_DEFAULTS.siteUrl,hint:"Every post links to its page on this address. Change it when the site moves to its own domain."}),
       sField(SS,"utm","Add tracking to links (utm_source = platform), to see visits from each platform in analytics",{kind:"toggle"}),
       sField(SS,"bullet","Bullet for points",{placeholder:"•"}))));
-    body.append(connectionsCard());
+    if (!Store.siteId) body.append(connectionsCard()); // Buffer holds Dorma's pages only
     PLATFORMS.forEach(([p,name])=>{
       const P=SS.platforms[p];
       const tplBox=h("div",{class:"field wide"});
@@ -273,7 +273,7 @@ function panelSocialSet(body){
     body.append(card("Captions with AI",h("p",{class:"adm-intro",style:"margin:0",text:"AI captions (Make a post and Swipe pictures) ask the AI for each platform's post in English and Arabic at once, in that platform's style above. It only uses the words on the site, follows Writing help › Approved wording, and never makes up clients, results or numbers. The call to action, the link and your hashtag sets are added after its words."}),
       h("div",{class:"fields"},
         sField(SS.aiCaptions,"tags","Extra hashtags the AI may suggest (0: only your sets)",{kind:"number",min:0,max:10,step:1,hint:"Added after your hashtag sets."}),
-        sField(SS.aiCaptions,"general","Use general industry knowledge (how printing or branding works)",{kind:"toggle",hint:"Facts about Dorma still come only from the site."}),
+        sField(SS.aiCaptions,"general","Use general industry knowledge (how printing or branding works)",{kind:"toggle",hint:"Facts about the company still come only from the site."}),
         sField(SS.aiCaptions,"words","Anything else the AI should always do (optional)",{kind:"area",rows:2,wide:true,placeholder:"For example: keep sentences short and end with a question."}))));
     body.append(card("Swipe pictures",h("div",{class:"fields"},
       sField(SS.carousel,"cover","Start with a cover slide (title and first sentence)",{kind:"toggle"}),

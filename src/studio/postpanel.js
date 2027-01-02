@@ -14,7 +14,7 @@ import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, VIDEO_SIZES, VIDEO_LAYOUTS, SLIDE_ANIM
 import { putVideo } from './newvideo';
 import { lookSelect, lowField } from './videofxpanel';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, recordVideo, loadAudio, canvasBlob } from './makerart';
-import { addToLibrary, buildVideo, countFields, MK, modeOf, line, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS } from './makerpanel';
+import { addToLibrary, buildVideo, countFields, MK, modeOf, line, choice, chips, slider, colourRow, logoOptions, download, audioItems, trackOptions, pickTrack, fileBrand, fmtS } from './makerpanel';
 import { EYEBROWS, CAPTION_WAYS, VIDEO_LANGS, videoLangs } from './quickpost';
 import { OWN, postSources, normalizeCompose, startFrom, sourceNow, wordsOn, picturesOf, wearDesign, designOf, captionOf, videoOf, pictureSig, videoSig, fromEntries, dropSiteCaptions, fromSaved, keepPost, bringBackPost, emptyPost, postLabel } from './onepost';
 import { entryGroup, isOut } from './planlink';
@@ -196,7 +196,7 @@ export function panelPost(body) {
       await paint(big, one); for (const [cv, p] of minis) await paint(cv, p, P, 150 / Math.max(p.w, p.h));
       if (my !== tok || !body.isConnected) return;
       const own = P.pictures.find((x) => x.id === one.pic), again = () => { P.template = ''; void drawPictures(); drawMake(); };
-      const file = (ext) => makerFileName(['dorma', P.words.title.en || P.name || 'post', one.net, one.formatName, one.lang === 'ar' ? 'ar' : '']) + '.' + ext;
+      const file = (ext) => makerFileName([fileBrand(), P.words.title.en || P.name || 'post', one.net, one.formatName, one.lang === 'ar' ? 'ar' : '']) + '.' + ext;
       const count = plan().length, saved = plan().filter((p) => (PS.made.get(p.id) || {}).sig === pictureSig(P, p)).length;
       const saveB = h('button', { class: 'btn sm', type: 'button', html: IC.up + (saved === count ? 'Saved ✓' : 'Save ' + (count === 1 ? 'it' : 'all ' + count) + ' to the Library'), disabled: saved === count, onclick: async () => { saveB.disabled = true; try { const n = await savePictures(); if (n) toast('Saved ' + n + (n === 1 ? ' picture' : ' pictures') + ' to the Library and Saved work.'); } catch (e) { toast('Couldn’t save: ' + ((e && e.message) || 'try again')); } void drawPictures(); } });
       picBox.replaceChildren(card(h('span', { class: 'grow' }, 'Pictures'), h('span', { class: 'mono', text: PLATFORM_NAME[one.net] + ' · ' + one.formatName + ' · ' + one.w + '×' + one.h }), strip, h('div', { class: 'mk-post-pv' }, big),
@@ -208,7 +208,7 @@ export function panelPost(body) {
     async function savePicture(p) {
       const sig = pictureSig(P, p), was = PS.made.get(p.id); if (was && was.sig === sig) return was.media;
       const base = P.words.title.en || P.words.title.ar || P.name || 'Post', blob = await canvasBlob(await paint(document.createElement('canvas'), p), 'image/jpeg', 0.92);
-      const m = await addToLibrary(new File([blob], makerFileName(['dorma', base, p.net, p.formatName, p.lang === 'ar' ? 'ar' : '', p.w + 'x' + p.h]) + '.jpg', { type: 'image/jpeg' }), { kind: 'image', label: base + ' · ' + PLATFORM_NAME[p.net] + ' ' + p.formatName.toLowerCase() + (p.lang === 'ar' ? ' · AR' : ''), category: MK().categories.image });
+      const m = await addToLibrary(new File([blob], makerFileName([fileBrand(), base, p.net, p.formatName, p.lang === 'ar' ? 'ar' : '', p.w + 'x' + p.h]) + '.jpg', { type: 'image/jpeg' }), { kind: 'image', label: base + ' · ' + PLATFORM_NAME[p.net] + ' ' + p.formatName.toLowerCase() + (p.lang === 'ar' ? ' · AR' : ''), category: MK().categories.image });
       if (!m) return ''; m.w = p.w; m.h = p.h; PS.made.set(p.id, { sig, media: m.id });
       const s = now(), cap = Object.fromEntries(langs.map((l) => [l, captionOf(P, D, S, s, p.net, l)]));
       MK().archive.unshift(archiveItem({ kind: 'image', name: base, media: m.id, net: p.net, format: p.format, w: p.w, h: p.h, lang: p.lang, settings: P, caption: cap, source: P.source })); save(); return m.id;
@@ -244,7 +244,7 @@ export function panelPost(body) {
       vidBox.replaceChildren(card('Video', tick(V, 'on', 'Make a short video too', () => { drawVideoCard(); re(); }),
         V.on ? h('div', { class: 'fields' }, choice(V, 'size', 'Size', VIDEO_SIZES.map(([k, l]) => [k, l]), { onChange: () => { drawVideoCard(); re(); } }), V.size === 'vertical' ? lowField(V, () => { save(); re(); }, { guide: false }) : null, lookSelect(D, { value: V.look, own: 'My own choices, in the post’s colours', hint: 'The same looks as in Video maker and Video templates.', onPick: (L) => { V.look = L ? L.id : ''; save(); drawVideoCard(); re(); } }), V.look ? null : choice(V, 'layout', 'Slide layout', VIDEO_LAYOUTS, { onChange: re }), V.look ? null : choice(V, 'anim', 'How slides arrive', SLIDE_ANIMS, { onChange: re }),
           slider(V, 'slides', 'Most slides', { min: 1, max: 10, step: 1, fmt: String, onChange: re, hint: 'The title first, then the headings or points of what you picked.' }), slider(V, 'perSlide', 'Seconds per slide', { min: LIMITS.slideMin, max: LIMITS.slideMax, step: 0.5, unit: ' s', onChange: re }),
-          langs.length > 1 ? choice(V, 'langs', 'Language', VIDEO_LANGS, { onChange: re }) : null, choice(V, 'music', 'Music', [['', 'No music'], ...tracks.map((m) => [m.id, plain(m.label)])], { onChange: re, hint: tracks.length ? 'Only music you uploaded to the Library.' : 'No music in the Library yet: add it in Video maker.' }),
+          langs.length > 1 ? choice(V, 'langs', 'Language', VIDEO_LANGS, { onChange: re }) : null, choice(V, 'music', 'Music', trackOptions(D, () => drawVideoCard()), { onChange: () => { pickTrack(D, V); re(); }, hint: tracks.length ? 'Only music you uploaded to the Library.' : 'No music in the Library yet: add it in Video maker.' }),
           ...(!V.look && V.layout === 'greeting' ? countFields(P.count, langs, re) : []), tick(V, 'intro', 'Open with the logo', re), ...langs.map((l) => line(P.greet || V, P.greet ? 'close' : 'outro', l, 'Closing message' + (langs.length > 1 ? ' · ' + LANG_NAME[l] : ''), { onChange: () => { re(); drawClients(); }, ai: false, wide: false }))) : null,
         V.on ? h('div', { class: 'mk-row' }, h('button', { class: 'btn sm', type: 'button', text: 'Add a voice, or edit it slide by slide', onclick: () => { putVideo(MK(), videoNow(videoLangs(P, langs)[0] || langs[0])); save(); openPanel('socialVideo'); } }), h('span', { class: 'hint', text: 'Opens a copy in Video maker, with these words and this music: record or upload a voice, change every slide, then make it there.' })) : null, vidOut)); drawVideo();
     };
@@ -254,11 +254,11 @@ export function panelPost(body) {
         vidOut.append(h('div', { class: 'vt-res' }, h('video', { src: v.url, controls: true, playsinline: true, class: 'mk-video' }), h('small', { class: 'mono', text: (langs.length > 1 ? LANG_NAME[v.lang] + ' · ' : '') + v.w + '×' + v.h + ' · ' + fmtS(v.seconds) + (v.media ? ' · saved' : '') }),
           old ? h('p', { class: 'q-warn', text: 'Something changed since this video. Press Make everything to make it again.' }) : null,
           v.ext === 'webm' ? h('p', { class: 'hint', text: 'A WebM file: Instagram doesn’t take it. Chrome 126 or later and Safari save MP4.' }) : null,
-          h('div', { class: 'mk-row' }, h('button', { class: 'btn sm', type: 'button', html: IC.down + 'Download', onclick: () => download(v.blob, makerFileName(['dorma', P.words.title.en || 'post', 'video', v.lang === 'ar' ? 'ar' : '']) + '.' + v.ext) }), h('button', { class: 'btn sm', type: 'button', text: 'Change it in Video maker', onclick: () => { putVideo(MK(), v.settings); save(); openPanel('socialVideo'); } })))); });
+          h('div', { class: 'mk-row' }, h('button', { class: 'btn sm', type: 'button', html: IC.down + 'Download', onclick: () => download(v.blob, makerFileName([fileBrand(), P.words.title.en || 'post', 'video', v.lang === 'ar' ? 'ar' : '']) + '.' + v.ext) }), h('button', { class: 'btn sm', type: 'button', text: 'Change it in Video maker', onclick: () => { putVideo(MK(), v.settings); save(); openPanel('socialVideo'); } })))); });
     };
     async function saveVideo(v) {
       if (v.media) return true; const base = P.words.title.en || P.words.title.ar || 'Post';
-      const m = await addToLibrary(new File([v.blob], makerFileName(['dorma', base, 'video', v.lang === 'ar' ? 'ar' : '', new Date().toISOString().slice(0, 10)]) + '.' + v.ext, { type: v.blob.type }), { kind: 'video', label: base + ' · video' + (v.lang === 'ar' ? ' · AR' : ''), category: MK().categories.video });
+      const m = await addToLibrary(new File([v.blob], makerFileName([fileBrand(), base, 'video', v.lang === 'ar' ? 'ar' : '', new Date().toISOString().slice(0, 10)]) + '.' + v.ext, { type: v.blob.type }), { kind: 'video', label: base + ' · video' + (v.lang === 'ar' ? ' · AR' : ''), category: MK().categories.video });
       if (!m) return false; v.media = m.id; const s = now(), cap = Object.fromEntries(langs.map((l) => [l, captionOf(P, D, S, s, 'instagram', l)]));
       MK().archive.unshift(archiveItem({ kind: 'video', name: base + ' · video', media: m.id, net: 'instagram', format: v.settings.size, w: v.w, h: v.h, seconds: v.seconds, lang: v.lang, settings: v.settings, caption: cap, source: P.source })); save(); return true;
     }

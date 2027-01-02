@@ -19,7 +19,7 @@ import { TIME_BY, isSampleSub, slideCat, swapSlide, keepPick, unkeepPick, fitTot
   setAllSeconds, SPEEDS, setSpeed, setTransition, videoForSize, projectName } from './videotemplates';
 import { videoLooks } from './videolooks';
 import { looksField, aimField, lowField, lowGuide } from './videofxpanel';
-import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicCard, soundOf, clipStartField, line, chips, choice, slider, addToLibrary, download, fmtS } from './makerpanel';
+import { MK, modeOf, modeHint, recordModeField, buildVideo, scaledPlayer, musicCard, soundOf, clipStartField, line, chips, choice, slider, addToLibrary, download, fileBrand, fmtS } from './makerpanel';
 import { drawFrame, recordVideo, smoothOk } from './makerart';
 import { voiceCard } from './voicepanel';
 import { askConfirm } from './confirmdlg';
@@ -301,7 +301,7 @@ function panelVideoTemplates(body){
     }
     async function saveResult(r){
       if (r.saved) return true;
-      const file=makerFileName(["dorma",r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
+      const file=makerFileName([fileBrand(),r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
       try { const m=await addToLibrary(new File([r.blob],file,{type:r.blob.type}),{kind:"video",label:r.name,category:MK().categories.video});
         if (!m) return false;
         MK().archive.unshift(archiveItem({ kind:"video", name:r.name, media:m.id, format:r.size, w:r.w, h:r.h, seconds:r.seconds, lang:r.lang, settings:r.settings, source:"vt:"+p.id }));
@@ -310,7 +310,7 @@ function panelVideoTemplates(body){
     }
     function showResult(out,r){
       const url=URL.createObjectURL(r.blob), vid=h("video",{src:url,controls:true,playsinline:true,class:"mk-video"});
-      const file=makerFileName(["dorma",r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
+      const file=makerFileName([fileBrand(),r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
       const saveB=h("button",{class:"btn sm primary",type:"button",html:r.saved?"Saved ✓":IC.up+"Save",disabled:r.saved||null}); r.btn=saveB;
       saveB.addEventListener("click",async()=>{ saveB.disabled=true; if (!(await saveResult(r))) saveB.disabled=false; else toast("Saved to the Library and Social › Saved."); });
       out.append(h("div",{class:"vt-res"},h("b",{text:r.word}),vid,h("div",{class:"mk-row"},saveB,h("button",{class:"btn sm",type:"button",html:IC.down+"Download",onclick:()=>download(r.blob,file)})),

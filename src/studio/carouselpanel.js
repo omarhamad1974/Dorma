@@ -10,7 +10,7 @@ import { slidesText, PLATFORMS } from './social';
 import { saveNote, withSocial, LANG_NAME } from './socialpanel';
 import { LAYOUTS, LOGO_SPOTS, STYLE_LIST, styleColors, archiveItem, makerFileName, edgeMargins } from './maker';
 import { drawableFor, focusOf, loadLogos, loadFontsFor, lookFrom, overlayOf, drawCard, canvasBlob } from './makerart';
-import { addToLibrary, MK, choice, chips, slider, colourRow, logoOptions, download } from './makerpanel';
+import { addToLibrary, MK, choice, chips, slider, colourRow, logoOptions, download, fileBrand } from './makerpanel';
 import { CAROUSEL_SIZES, PICTURE_USE, NUMBERS, normalizeCarousel, keepSwipe, putSwipe, emptySwipe, bringBackSwipe, swipeLabel, carouselSources, captionSource, slidesFor, slideNumber, slideImage, layoutFor, jpegPdf } from './carousel';
 import { TEXT_X, TEXT_Y } from './maker';
 import { wordsAndDay } from './wordsday';
@@ -157,7 +157,7 @@ function panelCarousel(body){
       const strip=h("div",{class:"car-strip"});
       R.canvases.forEach((cv,i)=>{ const k=Math.min(1,260/R.W), sm=h("canvas",{class:"car-cv",width:Math.round(R.W*k),height:Math.round(R.H*k),"aria-label":"Slide "+(i+1)});
         sm.getContext("2d").drawImage(cv,0,0,sm.width,sm.height); strip.append(h("figure",{class:"car-fig"},sm,h("figcaption",{class:"mono",text:String(i+1)}))); });
-      const base=()=>makerFileName(["dorma",C.name||"swipe",C.lang==="ar"?"ar":"",C.size]);
+      const base=()=>makerFileName([fileBrand(),C.name||"swipe",C.lang==="ar"?"ar":"",C.size]);
       const jpgs=async()=>Promise.all(R.canvases.map(cv=>canvasBlob(cv,"image/jpeg",.9)));
       const pdfBlob=async list=>new Blob([jpegPdf(await Promise.all(list.map(async b=>({ bytes:new Uint8Array(await b.arrayBuffer()) }))),{ title:C.name||"Swipe pictures" })],{type:"application/pdf"});
       const savePics=async()=>{

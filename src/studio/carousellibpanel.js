@@ -5,6 +5,7 @@
    carouseltime.js + carouseltimepanel.js (the timeline), adpreview.js (the preview). */
 import { h, esc, plain } from './core';
 import { Store, route } from './store';
+import { isSystem } from './dormax';
 import { Site } from './site';
 import { IC, card, toast, touch, openPanel, masterDetail, Admin, carouselBody, categorySelect, F, confirmInline } from './admin';
 import { panelLevel } from './roles';
@@ -29,7 +30,7 @@ const KEY = 'carouselLib', PICKED = new Map();
 /* A new carousel being set up. video: it is made to become a video straight away. */
 const NEW = { on: false, start: '', kind: 'service', src: { id: '', depth: '' }, video: false, page: '', text: '', pics: '', name: '', set: '' };
 const canPage = () => ['edit', 'publish'].includes(panelLevel(Store.perms, 'outline'));
-const canSocial = () => !Store.siteId;
+const canSocial = () => !isSystem(Store.siteId); // every site has its own Social; Dorma X is not a website
 const pageName = (p) => plain(p.title) || p.id;
 const slidesWords = (a) => (a.source === 'tree' ? 'from your services' : (() => { const n = (a.slides || []).filter((x) => x && !x.hidden).length; return n + (n === 1 ? ' slide' : ' slides'); })());
 const usesWords = (a) => { const n = blockUses(Store.draft, a.id).length; return n ? 'on ' + n + (n === 1 ? ' page' : ' pages') : 'not on a page'; };

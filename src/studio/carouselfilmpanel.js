@@ -7,7 +7,7 @@ import { h, plain, mediaItem, mediaUrl } from './core';
 import { Store, Social, scheduleSocialSave } from './store';
 import { IC, card, toast, touch, openPanel, Admin } from './admin';
 import { withSocial, saveNote, LANG_NAME } from './socialpanel';
-import { MK, chips, musicCard, musicBuffer, addToLibrary, download, fmtS, videoFrom } from './makerpanel';
+import { MK, chips, musicCard, musicBuffer, addToLibrary, download, fileBrand, fmtS, videoFrom } from './makerpanel';
 import { VIDEO_SIZES, videoBitrate, archiveItem, makerFileName } from './maker';
 import { smoothOk } from './makerart';
 import { FORMATS } from './social';
@@ -154,7 +154,7 @@ export function panelFilm(body, a) {
     });
 
     const words = (v) => v.w + '×' + v.h + ' · ' + fmtS(v.seconds) + ' · ' + (v.blob.size / 1048576).toFixed(1) + ' MB';
-    const fileOf = (v) => makerFileName(['dorma', name, v.shape, v.lang === 'ar' ? 'ar' : '', new Date().toISOString().slice(0, 10)]) + '.' + v.ext;
+    const fileOf = (v) => makerFileName([fileBrand(), name, v.shape, v.lang === 'ar' ? 'ar' : '', new Date().toISOString().slice(0, 10)]) + '.' + v.ext;
     /** Puts one video in the Library and in Saved work, once. Gives its Library id, or ''. */
     async function keep(v) {
       if (v.media && mediaItem(D, v.media)) return v.media;
