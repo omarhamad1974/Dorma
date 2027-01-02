@@ -254,7 +254,7 @@ const EXTRA = { projects: T('Projects', 'مشروعاتنا'), articles: T('Arti
 export function planRows(cfg, brief, planIn) {
   const plan = cleanPlan(planIn), rows = planPages(cfg, brief), P2 = plan.projects.filter((p) => has(p.title)).length, A = written(plan).length, many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const more = [...(P2 ? [{ id: 'projects', title: { ...EXTRA.projects }, on: true, must: false, note: many(P2, 'project') + '. Add a picture to each in the studio.' }] : []), ...(A ? [{ id: 'articles', title: { ...EXTRA.articles }, on: true, must: false, note: many(A, 'article') + ', the blog page.' }] : [])];
-  const i = rows.findIndex((r) => r.id === 'about'); rows.splice(i < 0 ? rows.length : i, 0, ...more); return rows.filter((r) => r.id !== 'work');
+  const i = rows.findIndex((r) => r.id === 'about'); rows.splice(i < 0 ? rows.length : i, 0, ...more); return rows.filter((r) => r.id !== 'work' && (r.id !== 'articles' || more.includes(r)));
 }
 /** What is left out of the new site, in the words of a plan. */
 export const planLeft = (cfg, brief, plan, sys) => { const bare = leftOut(cfg, brief).filter((x) => /^No text yet/.test(x)), c = planCheck(plan, sys); return [...c.later.filter((x) => !/^No text yet/.test(x)), ...bare]; };

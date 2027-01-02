@@ -1368,6 +1368,14 @@ What each division writes about. Print & Production and the Agency each own thei
 
 **Suggest topics** (in Topics) asks the free AI for six ideas for one pillar, in both languages, with their services. Tick the ones to add; they enter as ideas to approve. An approved article goes to the News and articles of the site you have open, in the category of the topic's first service. The Social calendar is still only in Dorma's studio.
 
+**Articles** (in the Content plan) takes approved topics all the way to the site, in three steps:
+
+1. **Write the approved topics.** Tick the topics, choose a length and press **Write**. The free AI writes each one in English and then in Arabic. You can open another view while it works, and **Stop** keeps what is finished. A topic that waits for facts or photos from you is not ticked.
+2. **Read and approve.** Open one to read and change it. **Approve the complete ones** does the rest in one press. If an Arabic text did not come, press **Write its Arabic**.
+3. **Put them on the site.** As drafts in News and articles, or **Each on its own day, by itself**: choose the first day and the days between, then press Publish once. Each article keeps its service and takes a cover from that service's pictures.
+
+If the site has no page for articles, **Add the blog page** makes one in the menu and puts the three latest on the home page. That part stays hidden until the first article shows. The same button is in News and articles. In Make a whole website, tick **Articles** in the page list.
+
 **The mix** shows how many topics each pillar has against its share over three months. **Divisions** holds the names, voices, what each may claim, monthly targets, pillars and rules for the AI.
 
 Approving needs the Publish level for Social (Team → Permissions). Edit can bring files in and change drafts.

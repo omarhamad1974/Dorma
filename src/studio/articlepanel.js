@@ -44,7 +44,7 @@ function remember(D) {
 }
 
 /* ---------- what the AI will use ---------- */
-function refsFor(D, form) {
+export function refsFor(D, form) {
   const svc = svcFor(D, { pick: form.category || '', text: form.topic });
   const parts = { main: form.link, category: svc ? svc.urls : [], global: pickRefs(D.ai.refs || [], '') };
   return { svc, parts, urls: mergeRefs(parts), sum: refSummary(parts) };
@@ -63,7 +63,7 @@ function pictureLine(D, form) {
   return n ? 'The cover picture is picked from ' + catName(D, form.category) + ' (' + n + (n === 1 ? ' picture' : ' pictures') + ', ones not used yet first). You can change it after.'
     : 'There are no pictures in ' + catName(D, form.category) + ' yet, so the article starts without a cover. Add some in the Library, or pick one by hand after.';
 }
-function pickCover(D, category, seed) {
+export function pickCover(D, category, seed) {
   if (!category) return '';
   const rule = { cats: [category], kinds: 'image', order: 'shuffle', unusedFirst: true, seed };
   const n = rulePool(D, rule).length; if (!n) return '';

@@ -171,7 +171,7 @@ export function filterTopics(topics, { division = '', pillar = '', status = '', 
 }
 
 /* ---------- what to look at before approving ---------- */
-const GAP = /\[(?:[^\][:]{1,60} to add|تضيفه [^\][:]{1,60}|To be supplied|يضاف لاحقًا|يُستكمل لاحقًا)[^\]]*\]/g;
+const GAP = /\[(?:[^\][:]{1,60} to add|تضيفه [^\][:]{1,60}|To be supplied|(?:يضاف|تُضاف|يُضاف|يُستكمل) لاحق)[^\]]*\]/g;
 const pairs = (p) => {
   const d = p.data;
   if (p.kind === 'article') return [['Title', d.title], ['Summary', d.summary], ['Text', d.body]];

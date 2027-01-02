@@ -171,3 +171,10 @@ describe('pictures of real work', () => {
     expect(got({ workTags: ['Agency Work'], workCats: ['print'], workIds: ['w3', 'gone'], workOff: ['w1'] })).toEqual(['w3', 'p1', 'w2']);
   });
 });
+
+it('a blog page on request: in the menu, with the latest articles on Home', () => {
+  const c = site(), b = briefFrom(c, 'agency'), plan: any[] = planPages(c, b); expect(plan.find((p) => p.id === 'articles').on).toBe(false);
+  expect(build(c, b, 0).pages.some((p: any) => p.id === 'articles')).toBe(false);
+  const s = build(c, b, 0, { pages: plan.map((p) => (p.id === 'articles' ? { ...p, on: true } : p)) }), pg = s.pages.find((p: any) => p.id === 'articles'), home = s.pages.find((p: any) => p.id === 'home');
+  expect(pg.nav).toBe(true); expect(pg.sections[0].type).toBe('blog'); expect(home.sections[home.sections.length - 2]).toMatchObject({ type: 'blog', hideEmpty: true });
+});

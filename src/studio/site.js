@@ -637,6 +637,7 @@ const SECTIONS={
     w.append(grid); const s=h("section",{class:"sec"},w); return style==="shapes"?paintNumbers(cfg,sec,s):s;
   },
   blog(cfg,sec){
+    if (sec.hideEmpty&&!visiblePosts(cfg).some(p=>sectionShows(sec,p,cfg))){ const s=h("section",{class:"sec"}); s.hidden=true; return s; }
     if (styleKind(sec)==="slider") return newsSlider(cfg,sec,visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)),{onDispose:f=>Site.disposers.push(f),blogHome:newsPage(cfg,Site.page),preview:Site.preview});
     if (styleKind(sec)==="magazine"){ const posts=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)); const lim=+sec.limit||0; return newsMagazine(cfg,sec,lim>0?posts.slice(0,lim):posts,{flowFilter:sec.category?null:box=>magazineFilter(cfg,box)}); }
     const all=visiblePosts(cfg).filter(p=>sectionShows(sec,p,cfg)).slice(0,Math.max(1,+sec.limit||12));
