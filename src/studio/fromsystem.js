@@ -1,11 +1,13 @@
 /* ================= TAKING PARTS FROM DORMA X (plain helpers) =================
-   A site (not Dorma yet, not Dorma X itself) takes services, Library folders, approved wording and the writer's settings
+   A site (not Dorma X itself) takes services, Library folders, approved wording and the writer's settings
    from Dorma X. They become ordinary records of the site's own draft, so every part of the studio works with them as with
    any other, and nothing reaches visitors before that site's Publish. Each record remembers where it came from:
      category.sys = { id, m: { <place>: mark of what was written }, pics? }   glossary term.sys = { id, m }   media.sys = id
      cfg.sysTake  = { words?, ai?: marks, skip?: [ids "not for this site"] }
    The rule for every single text: still the same as what was written = it follows Dorma X; changed or emptied here = the
    site's own, never touched again; empty and never filled = Dorma X fills it. Nothing is ever removed from a site.
+   A site that has these services already (Dorma, copies of it) doesn't take them again: linkOwn ties the two together and
+   changes no word: what reads the same follows from then on, everything else is the site's own.
    {company} becomes the site's own name on the way in. Files are not copied: both show one stored file.
    Pure: no DOM. tests/fromsystem.test.ts. */
 import { catChain, catFamily, catRoot } from './libcats';
@@ -31,19 +33,21 @@ export function named(v, names) {
 
 /* ---------- one record, text by text ---------- */
 const keyed = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => isObj(x) && typeof x.id === 'string' && x.id);
-/** Brings `inc` into `loc`. st = { marks, n, force }. Returns the value to keep. */
+/** Brings `inc` into `loc`. st = { marks, n, force, still }: still = only note what is the same, change nothing. Returns the value to keep. */
 function merge(loc, inc, path, st) {
   if (keyed(inc) && (empty(loc) || Array.isArray(loc))) {
-    const out = arr(loc); inc.forEach((x) => {
+    const out = arr(loc), none = !Array.isArray(loc); inc.forEach((x) => {
       const at = path + '/#' + x.id, i = out.findIndex((y) => y && y.id === x.id);
       if (i >= 0) { out[i] = merge(out[i], x, at, st); return; }
       if (!st.force && Object.keys(st.marks).some((k) => k.startsWith(at + '/'))) return; // taken out here
+      if (st.still) { st.marks[at + '/id'] = 'own'; return; } // Dorma X has one more: not here
       out.push(merge({}, x, at, st)); });
-    return out;
+    return st.still && none ? loc : out;
   }
-  if (isObj(inc) && (empty(loc) || isObj(loc))) { const out = isObj(loc) ? loc : {}; Object.keys(inc).forEach((k) => { const v = merge(out[k], inc[k], path + '/' + k, st); if (v !== undefined) out[k] = v; }); return out; }
+  if (isObj(inc) && (empty(loc) || isObj(loc))) { const out = isObj(loc) ? loc : {}; Object.keys(inc).forEach((k) => { const v = merge(out[k], inc[k], path + '/' + k, st); if (v !== undefined) out[k] = v; }); return st.still ? loc : out; }
   const m = mark(inc), had = st.marks[path];
   if (mark(loc) === m) { st.marks[path] = m; return loc; }
+  if (st.still) { if (!empty(inc)) st.marks[path] = 'own'; return loc; }
   if (st.force || (had === undefined ? empty(loc) && !empty(inc) : had === mark(loc))) { st.marks[path] = m; st.n++; return clone(inc); }
   if (had === undefined && !empty(inc)) st.marks[path] = 'own'; // it was here before
   return loc;
@@ -55,7 +59,12 @@ export const ownParts = (rec) => [...new Set(Object.entries((rec && rec.sys && r
 /* where a record sits, and what belongs to one website */
 const PLACE = new Set(['id', 'parent', 'kind', 'sys', 'off', 'hidden']);
 const PICS = ['cover', 'cardMedia', 'model'];
-const mediaOf = (cfg) => new Map(arr(cfg.media).filter((m) => m && m.sys).map((m) => [m.sys, m.id]));
+/* file of Dorma X → this site's record of it: one that was taken, or one that shows the same stored file */
+const mediaOf = (cfg, sys) => {
+  const by = new Map(arr(cfg.media).filter(Boolean).map((m) => [fileKey(m), m.id])), out = new Map(); by.delete('');
+  arr(sys.media).forEach((m) => { const k = fileKey(m); if (k && by.has(k)) out.set(m.id, by.get(k)); });
+  arr(cfg.media).forEach((m) => { if (m && m.sys) out.set(m.sys, m.id); }); return out;
+};
 /** A service as this site would have it: its name in the texts, its own records of the pictures. */
 function incoming(cfg, c, names, media) {
   const out = {}; Object.keys(c).forEach((k) => { if (!PLACE.has(k)) out[k] = named(c[k], names); });
@@ -66,9 +75,9 @@ function bringIcon(cfg, sys, id) {
   if (!id || typeof id !== 'string') return; cfg.icons = arr(cfg.icons);
   if (cfg.icons.some((i) => i && i.id === id)) return; const i = arr(sys.icons).find((x) => x && x.id === id); if (i) cfg.icons.push(clone(i));
 }
-function fillCat(cfg, sys, c, rec, names, media, force = false) {
+function fillCat(cfg, sys, c, rec, names, media, force = false, still = false) {
   rec.sys = isObj(rec.sys) ? rec.sys : { id: c.id }; rec.sys.m = isObj(rec.sys.m) ? rec.sys.m : {};
-  const st = { marks: rec.sys.m, n: 0, force }; merge(rec, incoming(cfg, c, names, media), '', st); bringIcon(cfg, sys, rec.icon); return st.n;
+  const st = { marks: rec.sys.m, n: 0, force, still }; merge(rec, incoming(cfg, c, names, media), '', st); if (!still) bringIcon(cfg, sys, rec.icon); return st.n;
 }
 
 /* ---------- pictures ---------- */
@@ -76,12 +85,12 @@ const KINDS = new Set(['image', 'video', 'audio', 'pdf', 'lottie', 'model']);
 const usable = (m) => !!m && !!m.id && KINDS.has(m.kind) && !m.hidden && !m.fromGuest;
 const filesOf = (sys, id) => arr(sys.media).filter((m) => usable(m) && m.category === id);
 /** Puts files of Dorma X in the site's Library, in the folder `to`. One small record each, no stored copy. */
-function bringFiles(cfg, list, to, names) {
+function bringFiles(cfg, sys, list, to, names) {
   cfg.media = arr(cfg.media); let n = 0; const mine = new Map(cfg.media.filter((m) => m && m.sys).map((m) => [m.sys, m])), ids = new Set(cfg.media.map((m) => m && m.id)), keys = new Set(cfg.media.map(fileKey).filter(Boolean));
   const added = list.filter((m) => !mine.has(m.id) && !keys.has(fileKey(m))).map((m) => {
     const rec = named(clone(m), names); let id = m.id; for (let k = 2; ids.has(id); k++) id = m.id + '-' + k; ids.add(id); n++;
     Object.assign(rec, { id, category: to(m), sys: m.id, from: isObj(m.from) ? { ...m.from } : { site: SYSTEM_ID, id: m.id, file: fileKey(m) } }); cfg.media.push(rec); return rec; });
-  const now = mediaOf(cfg); added.forEach((m) => { // pictures it points at: this site's own records of them
+  const now = mediaOf(cfg, sys); added.forEach((m) => { // pictures it points at: this site's own records of them
     if (m.cover) { if (now.has(m.cover)) m.cover = now.get(m.cover); else delete m.cover; }
     if (isObj(m.skins)) Object.values(m.skins).forEach((s) => { if (isObj(s) && s.media) { if (now.has(s.media)) s.media = now.get(s.media); else delete s.media; } }); });
   return n;
@@ -112,10 +121,10 @@ function fillWords(cfg, sys, names, add) {
     const st = { marks: rec.sys.m, n: 0 }; merge(rec, inc, '', st); changed += st.n; });
   return { n, changed };
 }
-function fillAi(cfg, sys, names, force) {
+function fillAi(cfg, sys, names, force, still = false) {
   const t = take_(cfg); t.ai = isObj(t.ai) ? t.ai : {}; cfg.ai = isObj(cfg.ai) ? cfg.ai : {};
   const inc = {}; AI.forEach((k) => { const v = sys.ai && sys.ai[k]; if (!empty(v)) inc[k] = named(clone(v), names); });
-  const st = { marks: t.ai, n: 0, force }; merge(cfg.ai, inc, '', st); return st.n;
+  const st = { marks: t.ai, n: 0, force, still }; merge(cfg.ai, inc, '', st); return st.n;
 }
 
 /**
@@ -132,14 +141,29 @@ export function take(cfg, sys, { ids = [], pictures = true, words = false, write
     if (!rec) { rec = { id: c.id }; ['parent', 'kind', 'off'].forEach((k) => { if (c[k] !== undefined) rec[k] = c[k]; }); cfg.categories.push(rec); out[svc ? 'services' : 'folders']++; } else if (!rec.sys) out[svc ? 'services' : 'folders']++;
     rec.sys = isObj(rec.sys) ? rec.sys : { id: c.id, m: {} }; if (pictures || !svc) rec.sys.pics = true; return [c, rec]; });
   const withPics = new Set(recs.filter(([, r]) => r.sys.pics).map(([c]) => c.id));
-  out.files = bringFiles(cfg, arr(sys.media).filter((m) => usable(m) && withPics.has(m.category)), (m) => m.category, names);
-  const media = mediaOf(cfg); recs.forEach(([c, rec]) => fillCat(cfg, sys, c, rec, names, media));
+  out.files = bringFiles(cfg, sys, arr(sys.media).filter((m) => usable(m) && withPics.has(m.category)), (m) => m.category, names);
+  const media = mediaOf(cfg, sys); recs.forEach(([c, rec]) => fillCat(cfg, sys, c, rec, names, media));
   if (words) { take_(cfg).words = true; out.words = fillWords(cfg, sys, names, true).n; }
   if (writer) out.writer = fillAi(cfg, sys, names, true);
   /* what was left unticked now is known: "new" is only what Dorma X gets after this */
   const t = take_(cfg); t.skip = arr(t.skip).filter((x) => !want.has(x)); const left = whatsNew(cfg, sys); t.skip.push(...left.services, ...left.files);
   if (!t.skip.length) delete t.skip; if (!Object.keys(t).length) delete cfg.sysTake;
   return out;
+}
+/** The services and folders both have, and this site doesn't follow yet: [ids]. */
+export const sameHere = (cfg, sys) => offers(sys, cfg).filter((o) => o.state === 'own').map((o) => o.id);
+/**
+ * Ties what this site has already to Dorma X without changing a word, a picture or a page of it (changed in place: only the
+ * notes `sys` and `sysTake`). What Dorma X has more is known now, so only later additions are offered as new.
+ * Returns { linked, same: how many read the same everywhere, words }.
+ */
+export function linkOwn(cfg, sys) {
+  const names = siteNames(cfg), media = mediaOf(cfg, sys), ids = new Set(sameHere(cfg, sys)), mine = new Map(arr(cfg.categories).filter(Boolean).map((c) => [c.id, c])); let same = 0, words = 0;
+  arr(sys.categories).filter((c) => c && ids.has(c.id)).forEach((c) => { const rec = mine.get(c.id); rec.sys = { id: c.id, m: {}, pics: true }; fillCat(cfg, sys, c, rec, names, media, false, true); if (!ownParts(rec).length) same++; });
+  const t = take_(cfg); t.words = true; const terms = arr(cfg.glossary && cfg.glossary.terms);
+  arr(sys.glossary && sys.glossary.terms).filter((x) => x && x.id).forEach((x) => { const rec = terms.find((y) => y && y.id === x.id); if (!rec || rec.sys) return; const inc = named(clone(x), names); delete inc.id; rec.sys = { id: x.id, m: {} }; merge(rec, inc, '', { marks: rec.sys.m, n: 0, still: true }); words++; });
+  fillAi(cfg, sys, names, false, true); const w = whatsNew(cfg, sys); t.skip = [...new Set([...arr(t.skip), ...w.services, ...w.files, ...w.words])]; if (!t.skip.length) delete t.skip;
+  return { linked: ids.size, same, words };
 }
 /** Has this site taken anything? */
 export const hasTaken = (cfg) => !!cfg && (arr(cfg.categories).some((c) => c && c.sys) || arr(cfg.media).some((m) => m && m.sys) || (isObj(cfg.sysTake) && !!(cfg.sysTake.words || cfg.sysTake.ai)));
@@ -150,7 +174,7 @@ export function follow(cfg, sys) {
     if (!m || !m.sys || !isObj(m.from)) return; const o = files.get(m.sys), key = fileKey(o); if (!o || !key || o.kind !== m.kind || m.from.file !== fileKey(m) || key === m.from.file) return;
     ['assetId', 'url', 'path', 'ext', 'embed', 'bytes', 'w', 'h', 'duration', 'pages'].forEach((k) => { if (o[k] === undefined) delete m[k]; else m[k] = clone(o[k]); });
     m.from = isObj(o.from) ? { ...o.from } : { ...m.from, file: key }; n++; });
-  const media = mediaOf(cfg); arr(cfg.categories).forEach((c) => { const o = c && c.sys && by.get(c.sys.id); if (o) n += fillCat(cfg, sys, o, c, names, media); });
+  const media = mediaOf(cfg, sys); arr(cfg.categories).forEach((c) => { const o = c && c.sys && by.get(c.sys.id); if (o) n += fillCat(cfg, sys, o, c, names, media); });
   if (isObj(cfg.sysTake)) { if (cfg.sysTake.words) n += fillWords(cfg, sys, names, false).changed; if (cfg.sysTake.ai) n += fillAi(cfg, sys, names, false); }
   return n;
 }
@@ -167,7 +191,7 @@ export function whatsNew(cfg, sys) {
 export function takeNew(cfg, sys) {
   const w = whatsNew(cfg, sys), skip = new Set(arr(cfg.sysTake && cfg.sysTake.skip)), groups = new Map(arr(cfg.categories).filter(Boolean).map((c) => [c.id, c]));
   const pics = w.services.filter((id) => catChain(sys, id).some((c) => { const g = groups.get(c.id); return !!(g && g.sys && g.sys.pics); })), plain = w.services.filter((id) => !pics.includes(id));
-  const out = { services: 0, files: bringFiles(cfg, arr(sys.media).filter((m) => m && w.files.includes(m.id) && !skip.has(m.id)), (m) => m.category, siteNames(cfg)), words: 0 };
+  const out = { services: 0, files: bringFiles(cfg, sys, arr(sys.media).filter((m) => m && w.files.includes(m.id) && !skip.has(m.id)), (m) => m.category, siteNames(cfg)), words: 0 };
   /* only the new ones themselves: what is above them is here already */
   [[pics, true], [plain, false]].forEach(([list, pictures]) => { const part = { ...sys, categories: arr(sys.categories) }; list.forEach((id) => { const r = takeOne(cfg, part, id, pictures); out.services++; out.files += r; }); });
   if (w.words.length) out.words = fillWords(cfg, sys, siteNames(cfg), true).n;
@@ -175,7 +199,7 @@ export function takeNew(cfg, sys) {
 }
 function takeOne(cfg, sys, id, pictures) {
   const c = sys.categories.find((x) => x && x.id === id), names = siteNames(cfg), rec = { id, sys: { id, m: {} } }; ['parent', 'kind', 'off'].forEach((k) => { if (c[k] !== undefined) rec[k] = c[k]; });
-  if (pictures) rec.sys.pics = true; cfg.categories.push(rec); const n = pictures ? bringFiles(cfg, filesOf(sys, id), () => id, names) : 0; fillCat(cfg, sys, c, rec, names, mediaOf(cfg)); return n;
+  if (pictures) rec.sys.pics = true; cfg.categories.push(rec); const n = pictures ? bringFiles(cfg, sys, filesOf(sys, id), () => id, names) : 0; fillCat(cfg, sys, c, rec, names, mediaOf(cfg, sys)); return n;
 }
 /** "Not for this site": stop offering these. */
 export function skipNew(cfg, sys) { const w = whatsNew(cfg, sys), t = take_(cfg); t.skip = [...new Set([...arr(t.skip), ...w.services, ...w.files, ...w.words])]; }
@@ -183,7 +207,7 @@ export function skipNew(cfg, sys) { const w = whatsNew(cfg, sys), t = take_(cfg)
 /** This site's own from now on: keeps everything it has and stops following. */
 export const stopFollowing = (c) => { delete c.sys; };
 /** Puts back what Dorma X says, everywhere in this service. */
-export function takeAgain(cfg, sys, c) { const o = c.sys && arr(sys.categories).find((x) => x && x.id === c.sys.id); return o ? fillCat(cfg, sys, o, c, siteNames(cfg), mediaOf(cfg), true) : 0; }
+export function takeAgain(cfg, sys, c) { const o = c.sys && arr(sys.categories).find((x) => x && x.id === c.sys.id); return o ? fillCat(cfg, sys, o, c, siteNames(cfg), mediaOf(cfg, sys), true) : 0; }
 
 /** Who uses what: sites = [{ name, categories }] → Map(id in Dorma X → [{ name, own: [parts changed there] }]). */
 export function usersOf(sites) {

@@ -20,6 +20,9 @@ import {
 } from './sitekits';
 import { SYSTEM_ID, SYSTEM_NAME, isSystem } from './dormax';
 import { dormaXCard } from './dormaxpanel';
+import { SysLib, loadSystem } from './store';
+import { downloadSite, fromFileCard, sheetChoice, systemChoice } from './newsitepanel';
+import { startWith } from './newsite';
 import { rootUrl } from '../config';
 
 const when = (t) => { const d = Date.parse(t || ''); return isNaN(d) ? '' : new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
@@ -92,8 +95,9 @@ function sitesCard(redraw) {
         onclick: () => askConfirm({ msg: 'Go back to the version of "' + s.name + '" before its last Publish? The draft changes to it too.', yesLabel: 'Go back', noLabel: 'Keep', yes: async () => { if (await unpublishSite(s.id, true)) { await refresh(); redraw(); toast('Done. Visitors see the earlier version.'); if (s.id === here) location.reload(); } else toast("Couldn't do it. Check the connection."); } }) }) : null,
       Store.isOwner && s.hasLive ? h('button', { class: 'btn sm', type: 'button', text: 'Take off line', title: 'Visitors see "not published" until the next Publish',
         onclick: () => askConfirm({ msg: 'Take "' + s.name + '" off line? Visitors see "This website is not published yet" until you publish it again. The draft stays.', yesLabel: 'Take off line', noLabel: 'Keep it live', yes: async () => { if (await unpublishSite(s.id, false)) { await refresh(); redraw(); toast('The site is off line.'); } else toast("Couldn't do it. Check the connection."); } }) }) : null,
+      Store.isOwner || Store.mode === 'local' ? h('button', { class: 'btn sm', type: 'button', text: 'Download a copy', title: 'The whole site as a file. New site from a file brings it back', onclick: () => downloadSite(s) }) : null,
       Store.isOwner && s.id !== here ? h('button', { class: 'btn sm danger', type: 'button', text: 'Delete',
-        onclick: () => askConfirm({ msg: 'Delete the site "' + s.name + '" (' + s.id + ')? Its pages, draft and live copy are removed. Pictures stay in the Library on GitHub.', yesLabel: 'Delete', yes: async () => { if (await deleteSite(s.id)) { await refresh(); redraw(); toast('Deleted.'); } else toast("Couldn't delete it."); } }) }) : null];
+        onclick: () => askConfirm({ msg: 'Delete the site "' + s.name + '" (' + s.id + ')? Its pages, draft and live copy are removed. Press Download a copy first if you may want it back.', yesLabel: 'Delete', yes: async () => { if (await deleteSite(s.id)) { await refresh(); redraw(); toast('Deleted.'); } else toast("Couldn't delete it."); } }) }) : null];
     list.append(row(s.id, s.name || s.id, meta, actions, s.id === here));
   });
   const note = sitesWhere === 'missing' ? h('p', { class: 'role-note', html: IC.eye + '<span>Extra sites need a database step that is added automatically when this update is merged. Until then this list stays empty.</span>' })
@@ -148,11 +152,19 @@ function kitsCard(redraw) {
 }
 
 /* ---------- the wizard ---------- */
-const STEPS = ['Kit', 'Brand', 'Pictures', 'Address and check'];
+const STEPS = ['Kit', 'Brand', 'Services', 'Pictures', 'Address and check'];
+/** Saves a new site as a draft. Its pictures are Dorma's stored files, or get their own copies in the new site's folder. */
+async function saveNew(id, name, kind, kit, cfg, share) {
+  const api = media();
+  if (api) { const r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id) || (share && ownsMediaPath(p, '')), (p) => api.copy(p, id));
+    if (r.failed) return r.failed + " pictures couldn't be copied into the new site's folder. Check the connection and try again."; }
+  if (share) markShared(cfg);
+  return createSite(id, name, kind, kit, cfg);
+}
 function wizard(redraw) {
   const W = SP.wiz, D = Store.draft;
   const builtin = W.kit && W.kit.kind === 'builtin' ? kitById(W.kit.id) : null;
-  const steps = builtin || !W.kit ? STEPS : STEPS.filter((s) => s !== 'Pictures');
+  const steps = builtin || !W.kit ? STEPS : STEPS.filter((s) => s !== 'Pictures' && s !== 'Services');
   const stepName = steps[W.step - 1];
   const bar = h('ol', { class: 'sk-steps' }, ...steps.map((s, i) => h('li', { class: i + 1 === W.step ? 'on' : i + 1 < W.step ? 'done' : '', text: (i + 1) + '. ' + s })));
   const go = (n) => { W.step = n; W.error = ''; redraw(); scrollTo(0, 0); };
@@ -194,8 +206,11 @@ function wizard(redraw) {
       input('Email', B.email, (v) => { B.email = v; }, { mono: true, placeholder: 'hello@…' }), input('Address', B.address, (v) => { B.address = v; }, { wide: true, placeholder: 'Street, city' }),
       !builtin ? h('div', { class: 'field wide sk-checks' },
         check('Keep the colours of ' + (W.kit.name || 'the copy') + ' (untick to use the two colours above)', W.keepColours, (v) => { W.keepColours = v; }),
-        check('Keep the blog posts', W.keepPosts, (v) => { W.keepPosts = v; }), check('Keep the products', W.keepProducts, (v) => { W.keepProducts = v; })) : null));
+        check('Keep the blog posts', W.keepPosts, (v) => { W.keepPosts = v; }), check('Keep the products', W.keepProducts, (v) => { W.keepProducts = v; })) : null,
+      sheetChoice(W, redraw)));
   }
+
+  if (stepName === 'Services') add(systemChoice(W));
 
   if (stepName === 'Pictures') {
     if (!W.slots) W.slots = guessSlots(D, builtin);
@@ -229,6 +244,7 @@ function wizard(redraw) {
         h('dt', { text: 'Name' }), h('dd', { text: [W.brand.name || '(no name)', W.brand.nameAr].filter(Boolean).join(' · ') }),
         h('dt', { text: 'Languages' }), h('dd', { text: { both: 'English and Arabic', en: 'English', ar: 'Arabic' }[W.brand.languages] }),
         pages.length ? h('dt', { text: 'Pages' }) : null, pages.length ? h('dd', { text: pages.join(' · ') }) : null,
+        W.sys && W.sys.set.size ? h('dt', { text: 'From Dorma X' }) : null, W.sys && W.sys.set.size ? h('dd', { text: W.sys.set.size + ' services and folders' }) : null,
         builtin ? h('dt', { text: 'Pictures' }) : null, builtin ? h('dd', { text: kitSlots(builtin).map((s) => s.label + ': ' + (W.slots[s.key] ? P(((D.categories || []).find((c) => c.id === W.slots[s.key]) || {}).label) || W.slots[s.key] : 'empty for now')).join(' · ') }) : null),
       Store.siteId ? null : filesChoice(W.share !== false, (v) => { W.share = v; }, !!W.busy),
       h('p', { class: 'hint', text: 'The site is made as a draft. Nothing is public until you press Publish in its studio. Dorma does not change.' }));
@@ -254,12 +270,9 @@ function wizard(redraw) {
         }
         cfg = normalize(cfg);
         if (sizeKB(cfg) > 4000) throw new Error('This site is very large (' + sizeKB(cfg) + ' KB). Leave out the blog posts or products and try again.');
-        // pictures brought in from this site or the kit: Dorma's stored files, or their own copies in the new site's folder
-        const api = media(), share = W.share !== false && !Store.siteId;
-        if (api) { const id = W.id, r = await makeOwnCopies(cfg, (p) => ownsMediaPath(p, id) || (share && ownsMediaPath(p, '')), (p) => api.copy(p, id));
-          if (r.failed) throw new Error(r.failed + " pictures couldn't be copied into the new site's folder. Check the connection and try again."); }
-        if (share) markShared(cfg);
-        const err = await createSite(W.id, W.brand.name.trim(), builtin ? builtin.type : 'saved', builtin ? builtin.id : W.kit.kind === 'copy' ? 'copy' : W.kit.id, cfg);
+        const sys = builtin && W.sys && W.sys.set.size ? SysLib.src || (await loadSystem(true)) : null;
+        if (W.sheet || sys) startWith(cfg, sys, { ids: sys ? W.sys.set : [], words: !!(W.sys && W.sys.words), writer: !!(W.sys && W.sys.writer), sheet: W.sheet && W.sheet.got });
+        const err = await saveNew(W.id, W.brand.name.trim(), builtin ? builtin.type : 'saved', builtin ? builtin.id : W.kit.kind === 'copy' ? 'copy' : W.kit.id, cfg, W.share !== false && !Store.siteId);
         if (err) throw new Error(err);
         W.made = W.id; W.busy = false; await refresh(); redraw();
       } catch (e) { W.busy = false; W.error = (e && e.message) || "Couldn't make the site."; redraw(); }
@@ -276,7 +289,9 @@ export function panelSites(body) {
     if (SP.wiz) { body.append(wizard(redraw)); return; }
     body.append(dormaXCard(async (again) => { if (again) { await refresh(); switcherSites = null; } redraw(); }));
     const ph = isSystem(Store.siteId) ? null : placeholdersCard(); if (ph) body.append(ph);
-    body.append(sitesCard(redraw)); if (!isSystem(Store.siteId)) body.append(kitsCard(redraw));
+    body.append(sitesCard(redraw));
+    if (!Store.siteId && (Store.isOwner || Store.mode === 'local')) body.append(fromFileCard({ taken: () => (SP.sites || []).map((s) => s.id), save: (id, name, kind, kit, cfg) => saveNew(id, name, kind, kit, normalize(cfg), true), studioUrl, done: async () => { await refresh(); switcherSites = null; redraw(); } }));
+    if (!isSystem(Store.siteId)) body.append(kitsCard(redraw));
   };
   if (SP.sites == null) { body.append(h('p', { class: 'hint', text: 'Loading your sites…' })); void refresh().then(() => { body.textContent = ''; draw(); }); return; }
   draw();

@@ -6,7 +6,7 @@ import { h, plain } from './core';
 import { Store, SysLib, loadSystem, siteCategories } from './store';
 import { isSystem, SYSTEM_NAME } from './dormax';
 import { catChain } from './libcats';
-import { follow, hasTaken, offers, ownParts, siteNames, skipNew, stopFollowing, take, takeAgain, takeNew, tick, usersOf, whatsNew } from './fromsystem';
+import { follow, hasTaken, linkOwn, offers, sameHere, ownParts, siteNames, skipNew, stopFollowing, take, takeAgain, takeNew, tick, usersOf, whatsNew } from './fromsystem';
 import { askConfirm } from './confirmdlg';
 import { Admin, card, toast, touch } from './admin';
 
@@ -57,6 +57,7 @@ export function fromSystemCard(redraw) {
     if (V.open && sys) { body.replaceChildren(...chooser(sys, () => redraw())); return; }
     const start = async (e) => { e.currentTarget.disabled = true; await loadSystem(true); V.open = !!SysLib.src; V.q = ''; draw(); };
     const w = sys && taken.length + (D.sysTake ? 1 : 0) ? whatsNew(D, sys) : null, fresh = w ? [w.services.length && many(w.services.length, 'service'), w.files.length && many(w.files.length, 'file'), w.words.length && many(w.words.length, 'approved word')].filter(Boolean) : [];
+    const same = sys && may ? sameHere(D, sys).length : 0;
     const mine = taken.filter((c) => ownParts(c).length).length;
     body.replaceChildren(...[
       h('p', { class: 'adm-intro', text: 'Dorma X holds services with their texts, sentences, facts and pictures, ready for any site. Take what you need, then change anything: what you change is this site’s own, what you leave alone follows Dorma X.' }),
@@ -66,6 +67,8 @@ export function fromSystemCard(redraw) {
       fresh.length && may ? h('div', { class: 'fx-new' }, h('p', {}, h('b', { text: 'New in Dorma X: ' }), fresh.join(', ') + '.', w.services.length ? h('small', { dir: 'auto', text: w.services.map((id) => plain((sys.categories.find((c) => c && c.id === id) || {}).label)).join(', ') }) : null),
         h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn sm primary', text: 'Bring them in', onclick: () => { takeNew(D, sys); keep(); toast('Brought in. Undo takes it back.'); redraw(); } }),
           h('button', { type: 'button', class: 'btn sm', text: 'Not for this site', onclick: () => { skipNew(D, sys); keep(); draw(); } }))) : null,
+      same ? h('div', { class: 'fx-new' }, h('p', {}, many(same, 'service or folder', 'services and folders') + ' of this site ' + (same === 1 ? 'is' : 'are') + ' in Dorma X too. ', h('small', { text: 'Let them follow Dorma X: nothing here changes now, and what reads differently stays this site’s own.' })),
+        h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn sm', text: 'Follow Dorma X with these', onclick: () => { const r = linkOwn(D, sys); keep(); toast(many(r.linked, 'service or folder', 'services and folders') + ' follow Dorma X now. Undo takes it back.'); redraw(); } }))) : null,
       may ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn sm' + (taken.length ? '' : ' primary'), disabled: (SysLib.at && !sys && !SysLib.error) || null, text: taken.length ? 'Take more' : 'Choose what to take', onclick: start })) : h('p', { class: 'hint', text: 'Only the owner can take parts from Dorma X.' }),
     ].filter(Boolean));
   };

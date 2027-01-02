@@ -65,3 +65,8 @@ html.sk-screen:not(.ml-static) #modalRoot .panel{animation:sc-open .7s cubic-bez
 @media (max-width:900px){.sc-in{grid-template-columns:minmax(0,1fr);min-height:0}.sc-side{order:-1;--s:min(48vw,240px)}#main>.sc-open:first-child{padding-top:84px}.sc-stage{height:calc(var(--s)*1.55)}}
 @media (max-width:760px){.sc-tiles.sc-tiles>.sc-tile.sc-tile:nth-child(n){grid-column:span 6;min-height:230px}.sc-work{gap:14px}.sc-fr.sc-fr{grid-column:span 12}.sc-cards,.sc-cg{grid-template-columns:minmax(0,1fr)}.sc-card{min-height:200px}.sc-port,.sc-shade{clip-path:inset(calc((1 - var(--e))*26%) calc((1 - var(--e))*14%) round calc((1 - var(--e))*18px))}.sc-low{bottom:13vh}.sc-step{padding-bottom:16vh}}
 @media (prefers-reduced-motion:reduce){html.sk-screen #modalRoot .panel{animation:none}.sc-tile,.sc-cut,.sc-cut .ph,.sc-back .ph{transition:none}}
+/* The wide letters of this style need smaller titles in the scenes and big-number steps, or a word breaks in the middle */
+html.sk-screen.sk-font:not([dir=rtl]) .fxa-words :is(.h2,.display){font-size:clamp(1.9rem,3.5vw,3.5rem);overflow-wrap:normal}
+html.sk-screen.sk-font:not([dir=rtl]) :is(.dsc-in,.dsc-scene,.dst-in,.fxa-art){--display:"Sora",sans-serif}
+html.sk-screen.sk-font .fr.fr-bignum .bk-n b{font-size:clamp(3.6rem,6vw,6.4rem)}
+@media (max-width:600px){html.sk-screen.sk-font:not([dir=rtl]) .sec.sc-detail .sc-step .h2{font-size:calc(min(2.4rem,8.2vw)*var(--ts-h,1))}html.sk-screen.sk-font:not([dir=rtl]) .sec.sc-open .sc-words .h2{font-size:calc(min(2.7rem,9.4vw)*var(--ts-title,1))}}
