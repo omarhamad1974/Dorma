@@ -3,6 +3,8 @@
    from the service's own reference (brief, notes, links) and the house rules.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
 // @ts-ignore Deno needs the .ts ending; the studio's TypeScript check (which also reads this file for the tests) doesn't allow it
+import { whoFor, arabicName, sheetBlock, type Company } from './company.ts';
+// @ts-ignore (Deno wants the extension)
 import { cut, cleanUrls, cleanTune, tuneRules, factsRule, generalRule, svcRefRule, refLines, tidy, LIMITS, type RefPage, type Tune } from './prompt.ts';
 
 export const SVC_FIELDS = ['short', 'brief', 'desc', 'nameAr'] as const;
@@ -17,7 +19,7 @@ export interface SvcRequest {
   /** the Arabic ranges (Writing help → AI writer → Lengths and style); the English ones when not sent */
   wordsAr: { brief: [number, number]; desc: [number, number] };
   svcRef: string; note: string; tune: Tune; general: boolean;
-  brand: string; arabic: string; avoid: string; glossary?: string;
+  brand: string; arabic: string; avoid: string; glossary?: string; company?: Company;
   refUrls: string[]; refs?: RefPage[];
 }
 export type SvcAnswer = { short?: { en: string; ar: string }; brief?: { en: string; ar: string }; desc?: { en: string; ar: string }; nameAr?: string };
@@ -49,17 +51,17 @@ export function cleanService(body: unknown): SvcRequest | string {
     brand: cut(b.brand, LIMITS.brand), arabic: cut(b.arabic, LIMITS.short), avoid: cut(b.avoid, LIMITS.short), refUrls: cleanUrls(b.refs) };
 }
 
-const LEVEL = ['a company (a main part of Dorma)', 'a service group', 'a single service'];
+const LEVEL = ['a company (a main part of the business)', 'a service group', 'a single service'];
 
 export function serviceSystem(r: SvcRequest): string {
   const rules = [
-    'You write website copy for Dorma Advertising, an advertising agency with in-house printing and production, established in 2000, for business buyers in Egypt.',
+    `You write website copy for ${whoFor(r.company)}.`,
     'The site editor is filling in the services on the website. You write the texts for ONE service, in English and in natural Modern Standard Arabic.',
     '',
-    r.general ? generalRule() : factsRule('the brand notes, the service reference and the texts the service already has'),
+    r.general ? generalRule(r.company) : factsRule('the brand notes, the service reference and the texts the service already has'),
     'VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Lead with a concrete customer need, explain the service and give one practical example. ' +
       'No hype, no clichés, no emojis, no hashtags, no exclamation marks.',
-    'ARABIC. Write the Arabic for Arabic readers (natural Modern Standard Arabic), not a word-for-word translation of the English; both say the same thing and the same facts.',
+    'ARABIC. Write the Arabic for Arabic readers (natural Modern Standard Arabic), not a word-for-word translation of the English; both say the same thing and the same facts.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''),
   ];
   const style = tuneRules({ ...r.tune, length: undefined, words: undefined }, 'area', ['en', 'ar']); // the word counts below set the length
   if (style.length) rules.push('STYLE (the editor\'s choices):\n- ' + style.join('\n- '));
@@ -67,6 +69,7 @@ export function serviceSystem(r: SvcRequest): string {
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
   if (r.glossary) rules.push(r.glossary);
   if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
+  const sheet = sheetBlock(r.company); if (sheet) rules.push('', sheet);
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
   rules.push('', 'Answer with JSON only, with these keys: ' + r.want.map((k) => k === 'nameAr' ? '"nameAr" (string)' : `"${k}" ({"en","ar"})`).join(', ') + '.');
   return rules.join('\n');

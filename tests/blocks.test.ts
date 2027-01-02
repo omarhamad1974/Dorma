@@ -193,7 +193,7 @@ describe('case study and pricing page starters', () => {
   });
   it('make up no prices or results: facts are placeholders', () => {
     const text = JSON.stringify([...starterSections('casestudy'), ...starterSections('pricing')]);
-    expect(text).toContain('[To be supplied by Dorma]');
+    expect(text).toContain('[To be supplied]');
     expect(text).not.toMatch(/\$|€|£|AED|SAR|QAR|KWD|USD|\d+\s?%/);
   });
 });

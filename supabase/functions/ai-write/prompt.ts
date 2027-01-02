@@ -1,5 +1,7 @@
 /* Builds the Gemini request for the studio's "Write with AI" and reads its answer.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
+// @ts-ignore (Deno wants the extension)
+import { callIt, whoIs, whoFor, arabicName, sheetBlock, type Company } from './company.ts';
 
 export type Lang = 'en' | 'ar';
 export type Action = 'write' | 'improve' | 'shorten' | 'lengthen' | 'translate' | 'describe';
@@ -37,6 +39,8 @@ export interface WriteRequest {
   svcRef?: string;
   /** Writing help → AI writer → Lengths and style: the word ranges set for this kind of box (a service description, a carousel slide title…) */
   words?: Words;
+  /** the site's company fact sheet (company.ts) */
+  company?: Company;
 }
 
 /** Word ranges per language: [fewest, most]. */
@@ -82,7 +86,7 @@ export const TUNE: Record<TuneKey, { label: string; options: [string, string, st
     ['words', 'Exact number of words', ''],
   ] },
   tone: { label: 'Tone', options: [
-    ['auto', 'Dorma voice', ''],
+    ['auto', 'The company’s own voice', ''],
     ['professional', 'Professional', 'Tone: professional and businesslike.'],
     ['friendly', 'Friendly', 'Tone: friendly and approachable.'],
     ['confident', 'Confident', 'Tone: confident and direct, without boasting.'],
@@ -179,8 +183,10 @@ export function cleanUrls(v: unknown, max = 3): string[] {
 
 export const ACTIONS: Action[] = ['write', 'improve', 'shorten', 'lengthen', 'translate', 'describe'];
 export const KINDS: Kind[] = ['text', 'area', 'prose', 'strings'];
-export const GAP = '[To be supplied by Dorma]';
-export const GAP_AR = '[تُضاف من دورما]';
+export const GAP = '[To be supplied]';
+export const GAP_AR = '[تُضاف لاحقاً]';
+/** Is a placeholder in this text? Older texts name the company inside it: "[To be supplied by …]". */
+export const hasGap = (s: unknown): boolean => /\[To be supplied[^\]]*\]/i.test(String(s || ''));
 
 /** Studio model choice → Gemini models to try in order (a retired name falls through to the "latest" alias). */
 export const MODELS: Record<string, string[]> = {
@@ -238,17 +244,17 @@ export function cleanRequest(body: unknown): WriteRequest | string {
 
 const LANG_NAME: Record<Lang, string> = { en: 'English', ar: 'Arabic' };
 
-/** The rules every answer follows: Dorma's voice, no invented facts, the field's format. */
+/** The rules every answer follows: the company's voice, no invented facts, the field's format. */
 export function systemPrompt(r: WriteRequest): string {
   const rules = [
-    'You write website copy for Dorma Advertising, an advertising agency with in-house printing and production, established in 2000.',
+    `You write website copy for ${whoFor(r.company)}.`,
     'You are helping the site editor fill in one box in their website studio. Your text goes into that box after the editor reads and edits it.',
     '',
-    r.general ? generalRule() : factsRule('the brand notes, the existing text, the brief, the picture, the reference pages and the page context below'),
-    'VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Say what Dorma does and how, instead of piling up adjectives. ' +
+    r.general ? generalRule(r.company) : factsRule('the brand notes, the existing text, the brief, the picture, the reference pages and the page context below'),
+    `VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Say what ${callIt(r.company)} does and how, instead of piling up adjectives. ` +
       'No hype, no clichés, no emojis, no hashtags, no exclamation marks.',
-    'ARABIC. Modern Standard Arabic that reads naturally to Gulf business readers. Never translate word for word: say the same thing the way an Arabic copywriter would. ' +
-      'Write Dorma as دورما. Keep the same meaning, facts and length as the English.',
+    'ARABIC. Modern Standard Arabic that reads naturally to business readers. Never translate word for word: say the same thing the way an Arabic copywriter would. ' +
+      (arabicName(r.company) ? arabicName(r.company) + ' ' : '') + 'Keep the same meaning, facts and length as the English.',
   ];
   const len = sized(r) ? wordsRule(r.words, r.action === 'translate' ? r.langs.filter((l) => l !== r.from) : r.langs) : '';
   const style = tuneRules(resize(r) || len ? { ...r.tune, length: undefined, words: undefined } : r.tune, r.field.kind, r.langs);
@@ -260,6 +266,7 @@ export function systemPrompt(r: WriteRequest): string {
   if (r.svcRef) rules.push('', svcRefRule(), r.svcRef, '');
   rules.push('FORMAT. ' + formatRule(r.field.kind));
   rules.push('Answer with JSON only: ' + r.langs.map((l) => `"${l}" (${LANG_NAME[l]})`).join(' and ') + '. Each value is the finished text for the box, with nothing before or after it.');
+  const sheet = sheetBlock(r.company); if (sheet) rules.push('', sheet);
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
   return rules.join('\n');
 }
@@ -269,25 +276,25 @@ export function systemPrompt(r: WriteRequest): string {
 export function svcRefRule(): string {
   return 'SERVICE REFERENCE (the editor\'s own notes for the service this text is about; follow its brief and house rules). ' +
     'Use the reference pages and links for terms, typical applications and what buyers consider, and write original copy in your own words. ' +
-    'Never present a supplier\'s or another company\'s equipment, prices, certifications, turnaround times, guarantees, clients or results as Dorma\'s. ' +
+    'Never present a supplier\'s or another company\'s equipment, prices, certifications, turnaround times, guarantees, clients or results as this company\'s own. ' +
     'Editorial notes and the links themselves are for you only: never put them in the text. Where a production option is not confirmed, leave it out or use the placeholder.';
 }
 
 export function factsRule(sources: string): string {
-  return `FACTS. Use only facts found in ${sources}. ` +
+  return `FACTS. Use only facts found in the company fact sheet, ${sources}. ` +
     'Never invent clients, brand names, project names, results, statistics, numbers, years, awards, testimonials, quotes, prices, locations, team members or contact details. ' +
     `When the text needs a fact you were not given, write ${GAP} in English and ${GAP_AR} in Arabic instead of making one up.`;
 }
 
-/* "Use general industry knowledge": general explanations are fine, but anything about Dorma itself still needs a source. */
-export function generalRule(): string {
-  return 'FACTS. You may use accurate, widely accepted general knowledge about the industry to explain things: printing methods ' +
-    '(for example offset, digital, large-format and screen printing), paper and materials, finishing, packaging, signage, exhibitions, events, ' +
-    'video, branding and marketing practice. Keep it correct and practical, and avoid exact figures, prices, lead times or statistics unless they are given. ' +
-    'Facts about Dorma itself must still come only from the brand notes, the existing text, the brief, the picture and the page context below: ' +
-    'never invent Dorma\'s clients, projects, results, numbers, years, awards, testimonials, quotes, prices, locations, equipment, team or contact details, ' +
-    'and never say Dorma offers a service, machine or method unless that source says so. Write general knowledge as general ("Offset printing suits long runs"), not as a Dorma claim. ' +
-    `When the text needs a Dorma fact you were not given, write ${GAP} in English and ${GAP_AR} in Arabic instead of making one up.`;
+/* "Use general industry knowledge": general explanations are fine, but anything about the company itself still needs a source. */
+export function generalRule(c?: Company): string {
+  const it = callIt(c);
+  return `FACTS. You may use accurate, widely accepted general knowledge about ${it === 'the company' ? 'the company' : it}'s trade to explain things: ` +
+    'methods, materials, equipment, common uses and good practice. Keep it correct and practical, and avoid exact figures, prices, lead times or statistics unless they are given. ' +
+    `Facts about ${it} itself must still come only from the company fact sheet, the brand notes, the existing text, the brief, the picture and the page context below: ` +
+    'never invent its clients, projects, results, numbers, years, awards, testimonials, quotes, prices, locations, equipment, team or contact details, ' +
+    `and never say ${it} offers a service, machine or method unless that source says so. Write general knowledge as general ("This method suits long runs"), not as a claim about ${it}. ` +
+    `When the text needs a fact about the company you were not given, write ${GAP} in English and ${GAP_AR} in Arabic instead of making one up.`;
 }
 
 function formatRule(kind: Kind): string {
@@ -319,7 +326,7 @@ export function userPrompt(r: WriteRequest): string {
 export function refLines(out: string[], refs?: RefPage[]): void {
   if (!refs?.length) return;
   out.push('REFERENCE PAGES the editor chose, to keep the text focused and accurate. Use them for general and industry facts and terms. ' +
-    'Write in your own words; never copy sentences. Unless a page is Dorma\'s own website, its clients, projects, numbers and claims are NOT Dorma\'s: never present them as Dorma\'s.');
+    'Write in your own words; never copy sentences. Unless a page is this company\'s own website, its clients, projects, numbers and claims are NOT this company\'s: never present them as its own.');
   refs.forEach((p, i) => out.push(`[Reference ${i + 1}] ${p.title ? p.title + ' — ' : ''}${p.url}`, p.text));
   out.push('');
 }
@@ -335,12 +342,12 @@ function task(r: WriteRequest): string {
   switch (r.action) {
     case 'write': return (r.brief ? 'Write new text for this box following the brief.' : 'Write text for this box that fits the page context.') +
       (Object.keys(r.text).length ? ' The text in the box now may be used as a starting point.' : '') + both;
-    case 'improve': return 'Rewrite the text in the box so it reads more clearly and fits Dorma\'s voice. Keep its meaning, facts and roughly its length.' +
+    case 'improve': return 'Rewrite the text in the box so it reads more clearly and fits the company\'s voice. Keep its meaning, facts and roughly its length.' +
       (r.brief ? ' Follow the brief too.' : '') + both + missing(r);
     case 'shorten': return 'Make the text in the box about half as long. Keep the main point and every real fact; drop repetition and filler.' + both + missing(r);
     case 'lengthen': return 'Make the text in the box a bit longer: about one and a half times as long, never more than double. ' +
       'Keep its meaning, its facts and its voice. Add depth by explaining what is already said more fully (how it is done, why it helps the reader), not by repeating it or adding filler. ' +
-      'Add no new facts about Dorma: no clients, projects, numbers, years or results that are not already given; where a fact would help but is missing, use the placeholder.' +
+      'Add no new facts about the company: no clients, projects, numbers, years or results that are not already given; where a fact would help but is missing, use the placeholder.' +
       (r.brief ? ' Follow the brief too.' : '') + both + missing(r);
     case 'translate': {
       const from = r.from || 'en', to = r.langs.filter((l) => l !== from);
@@ -358,7 +365,7 @@ function describeTask(key: string): string {
   switch (key) {
     case 'title': return 'Write a short title for this picture (3 to 7 words).';
     case 'caption': return 'Write a one-sentence caption for this picture that a visitor would find useful.';
-    case 'description': return 'Write a description of this picture for search engines: one or two plain sentences (under 160 characters) saying what it shows and how it relates to Dorma\'s work.';
+    case 'description': return 'Write a description of this picture for search engines: one or two plain sentences (under 160 characters) saying what it shows and how it relates to the company\'s work.';
     default: return 'Write alt text for this picture: one plain sentence under 125 characters saying what it shows, for people who cannot see it. Do not start with "Image of" or "Picture of".';
   }
 }
@@ -410,7 +417,7 @@ export function tidy(s: string, kind: Kind): string {
    daily allowance). Links, picture tokens and similar are swapped for ⟦1⟧ markers by the studio before sending
    (src/studio/translate.js) and put back after, so they can't be changed. */
 export interface BatchItem { id: string; kind: Kind; label: string; text: string; words?: [number, number] }
-export interface BatchRequest { action: 'translateBatch'; items: BatchItem[]; context: string; brand: string; arabic: string; avoid: string; glossary?: string }
+export interface BatchRequest { action: 'translateBatch'; items: BatchItem[]; context: string; brand: string; arabic: string; avoid: string; glossary?: string; company?: Company }
 export const BATCH_LIMITS = { items: 30, chars: 9000 };
 
 /** Checks and trims a batch. Returns an error message, or the cleaned batch. */
@@ -444,17 +451,17 @@ const KIND_RULE: Record<Kind, string> = {
 
 export function batchSystem(r: BatchRequest): string {
   const rules = [
-    'You translate website copy for Dorma Advertising (an advertising agency with in-house printing and production) from English into Arabic.',
-    'Each box is translated on its own, as a native Arabic copywriter would write it: Modern Standard Arabic that reads naturally to Gulf business readers, never word for word.',
+    `You translate website copy for ${whoIs(r.company)}, from English into Arabic.`,
+    'Each box is translated on its own, as a native Arabic copywriter would write it: Modern Standard Arabic that reads naturally to business readers, never word for word.',
     'KEEP EXACTLY AS THEY ARE:',
     '- every marker like ⟦1⟧ (it stands for a link or picture), in the same place;',
     '- every number, year, percentage, price, phone number, measurement and date, written with Western digits 0-9;',
-    '- every brand, client, product, company and person name, in Latin letters as written. The exceptions are Dorma itself, written دورما, and any name the GLOSSARY below gives an Arabic form for;',
+    '- every brand, client, product, company and person name, in Latin letters as written. The exceptions are any name the GLOSSARY below gives an Arabic form for;' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''),
     '- web addresses, email addresses and hashtags;',
     '- *stars* and **double stars** around words (they highlight words on the site): put them around the matching Arabic words.',
     'NEVER add, drop or change facts, clients, results or claims. Do not explain, do not add notes, do not answer questions in the text: only translate.',
     'A box that is only a name or a code is returned unchanged.',
-    `The placeholder ${GAP} is always written ${GAP_AR}.`,
+    `The placeholder ${GAP}, or any other "[To be supplied …]", is always written ${GAP_AR}.`,
   ];
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic) rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
@@ -512,7 +519,7 @@ export function readBatch(r: BatchRequest, json: unknown): { items: Record<strin
 export interface FillItem { id: string; kind: Kind; label: string; where: string; near: string; ar: string; words?: [number, number] }
 export interface FillRequest {
   action: 'writeBatch'; items: FillItem[]; context: string; brief: string; tune: Tune; general: boolean;
-  brand: string; arabic: string; avoid: string; glossary?: string;
+  brand: string; arabic: string; avoid: string; glossary?: string; company?: Company;
   svcRef?: string; refUrls?: string[]; refs?: RefPage[];
 }
 export const FILL_LIMITS = { items: 20, chars: 12000, context: 5000, near: 600 };
@@ -551,11 +558,11 @@ const FILL_KIND_RULE: Record<Kind, string> = {
 
 export function fillSystem(r: FillRequest): string {
   const rules = [
-    'You write website copy for Dorma Advertising, an advertising agency with in-house printing and production, established in 2000.',
+    `You write website copy for ${whoFor(r.company)}.`,
     'The site editor pressed "Fill missing content": some boxes on one page, section or pop-up are empty in English. Fill each one so the page reads as one piece.',
     '',
-    r.general ? generalRule() : factsRule('the brand notes, the brief, the words already on the page and the words near each box'),
-    'VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Say what Dorma does and how, instead of piling up adjectives. ' +
+    r.general ? generalRule(r.company) : factsRule('the brand notes, the brief, the words already on the page and the words near each box'),
+    `VOICE. Clear, practical and confident. Short sentences. Speak to the reader as "you". Say what ${callIt(r.company)} does and how, instead of piling up adjectives. ` +
       'No hype, no clichés, no emojis, no hashtags, no exclamation marks.',
     'FIT. Match what each box is for: a title names the topic, a short paragraph explains it, a list gives concrete points. ' +
       'Use the words near the box (the same card, slide or section) to know its topic. Do not repeat what the page already says word for word.',
@@ -567,6 +574,7 @@ export function fillSystem(r: FillRequest): string {
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.glossary) rules.push(r.glossary);
   if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
+  const sheet = sheetBlock(r.company); if (sheet) rules.push('', sheet);
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
   rules.push('', 'Answer with JSON only: {"items":[{"id":"…","en":"…"}]}, one entry for every box, with the same ids, in English only.');
   return rules.join('\n');

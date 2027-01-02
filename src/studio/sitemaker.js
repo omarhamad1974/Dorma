@@ -11,6 +11,8 @@
    Never invents: names, texts, figures, values, logos and work come from the site and the brief; a part with nothing real
    is left out (leftOut says which). Ready words: sitemakerwords.js. Tests: tests/sitemaker.test.ts. */
 import { blankSection } from './blocks';
+import { FACTS, factBlanks, parseFact } from './companyfacts';
+import { sheetBlanks, sheetOf } from './factsheet';
 import { applyPageTheme } from './pagethemes';
 import { STYLES, styleOf } from './stylekit';
 import { modelForWords, serviceModel } from './modelsections';
@@ -67,8 +69,11 @@ export function mainServices(cfg, root, depth = 'all') { if (root === ALL) retur
 /** Is this the agency's kind of work? Most of its services are shown by an agency object. */
 export const isCreative = (list) => list.length > 0 && list.filter((c) => /agency-/.test(modelForWords(P(c.label)))).length * 2 >= list.length;
 const allSections = (cfg) => (cfg.pages || []).filter((p) => p && !p.spot).flatMap((p) => (p.sections || []).filter((s) => s && !s.hidden).map((s) => ({ p, s })));
-/** Figures already on the site: the longest Numbers section. */
-const factsOf = (cfg) => clone(allSections(cfg).filter((x) => x.s.type === 'stats').map((x) => (x.s.items || []).filter((i) => i && has(i.label) && +i.value)).sort((a, b) => b.length - a.length)[0] || []);
+/** Figures already on the site: the longest Numbers section, else the numbers of the company fact sheet. */
+const FACT_AR = { founded: 'سنة التأسيس', employees: 'عضو في الفريق', clients: 'عميل', projects: 'مشروع' };
+const sheetFacts = (cfg) => FACTS.flatMap(([k, label]) => { const f = parseFact(((cfg.site || {}).facts || {})[k]); return f ? [{ value: f.value, suffix: k === 'founded' ? '' : f.suffix, decimals: f.decimals, year: k === 'founded', label: T(label, FACT_AR[k]), fact: k }] : []; });
+const factsOf = (cfg) => { const L = pageFacts(cfg); return L.length ? L : sheetFacts(cfg); };
+const pageFacts = (cfg) => clone(allSections(cfg).filter((x) => x.s.type === 'stats').map((x) => (x.s.items || []).filter((i) => i && has(i.label) && +i.value)).sort((a, b) => b.length - a.length)[0] || []);
 /** Words a ready design starts with, not the company's own ("Write your mission here."). */
 const unwritten = (v) => [tx(v).en, tx(v).ar].some((x) => /^\s*(write your |اكتب (رسالت|رؤيت|قيم))|to be supplied/i.test(x));
 /** Mission, vision and values: cards of a page or the flow it shows, the About page first. */
@@ -89,7 +94,7 @@ export function briefFrom(cfg, root = '') {
   const first = T(brand.en.split(/\s+/)[0] || 'New site', brand.ar.split(/\s+/)[0] || '');
   return cleanBrief(cfg, {
     root: c ? c.id : '', name: creative && !/agency/i.test(brand.en) ? T(first.en + ' Agency', first.ar ? 'وكالة ' + first.ar : '') : brand, own: true,
-    audience: creative ? T('Marketing managers and business owners') : T(''), goal: 'brief', services: list.map((x) => x.id), line: creative && list.length > 3 ? T('Design, words, film, websites and social media, from one team.', 'تصميم وكلمات وأفلام ومواقع وتواصل اجتماعي، من فريق واحد.') : tx(c && has(c.text) ? c.text : (site.seo || {}).description),
+    audience: creative ? T('Marketing managers and business owners') : T(sheetOf(cfg).audience), goal: 'brief', services: list.map((x) => x.id), line: creative && list.length > 3 ? T('Design, words, film, websites and social media, from one team.', 'تصميم وكلمات وأفلام ومواقع وتواصل اجتماعي، من فريق واحد.') : tx(c && has(c.text) ? c.text : (site.seo || {}).description),
     feel: creative ? ['bold', 'playful', 'precise'] : ['friendly', 'precise'], colours: creative ? ['#0072bc', '#ed0677', '#ffcb08'] : [((cfg.theme || {}).accent) || '#0072bc', '', ''], dark: true,
     style: '', depth: 'all', level: 'max', languages: site.languages || 'both', defaultLang: site.defaultLang === 'ar' ? 'ar' : 'en', facts: true, values: true, logos: (logoCats(cfg)[0] || {}).id || '', workTag: '', workTags: [], workCats: [], workIds: [], workOff: [], note: '',
   });
@@ -340,6 +345,9 @@ export function buildWebsite(cfg, brief, home, { pages = null, only = null, uid 
   out.theme = paint(out.theme || {}, b, st); out.colorMode = { ...(out.colorMode || {}), default: b.dark ? 'dark' : 'light', toggle: true };
   if (isObj(out.motion)) out.motion = { ...out.motion, level: 'standard', pageChange: { ...(out.motion.pageChange || {}), plate1: b.colours[0], plate2: b.colours[1] || b.colours[0] } };
   if (isObj(out.loader)) out.loader = { ...out.loader, text: P(b.name).toUpperCase().slice(0, 24) };
+  /* its own company fact sheet: part of this company keeps the sheet, another company starts with what the brief says */
+  out.company = { ...sheetBlanks(), ...(same ? clone(cfg.company || {}) : {}), audience: P(b.audience) || (same ? sheetOf(cfg).audience : ''), ...(same && P(b.name) === P((cfg.site || {}).brand) ? {} : { short: T(''), what: tx(b.line) }) };
+  if (!same) out.site.facts = factBlanks();
   if (isObj(out.ai)) out.ai = { ...out.ai, brand: [P(b.name) + '. ' + P(b.line), has(b.audience) ? 'For: ' + P(b.audience) + '.' : '', b.note].filter(Boolean).join('\n'), refs: [] };
   /* its own Library: what the pages show, the pictures of its services, its logos and the scenes */
   const cats = new Set(out.categories.map((c) => c.id)), src = (cfg.media || []).filter(Boolean), byId = new Set(src.map((m) => m.id)), used = named([out.pages, out.categories, out.site, out.theme, out.loader], byId);

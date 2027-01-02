@@ -16,6 +16,7 @@ import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestB
   TUNE, TUNE_KEYS, tuneSummary, pickRefs, archiveEntry, filterArchive } from './aitext';
 import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/glossary';
 import { svcRefRow, svcFor } from './svcrefsui';
+import { sheetNote } from './factsheetui';
 import { lengthsCard, openLengths } from './lengthspanel';
 import { boxWords, rangeText } from './ailengths';
 
@@ -190,8 +191,8 @@ export function openAi(ctx){
         h("button",{type:"button",class:"btn sm",text:"Change",onclick:()=>{ close(); openLengths(); }})));
       const sr=svcRefRow(D,st,{ obj:ctx.obj, text:svcText() }); if (sr) body.append(sr);
       const g=h("input",{type:"checkbox"}); g.checked=general; g.addEventListener("change",()=>{ general=g.checked; });
-      body.append(h("label",{class:"ai-gen",title:"General explanations are allowed. Facts about Dorma (clients, results, numbers, what Dorma offers) still come only from your site and notes."},g,
-        h("span",{},h("b",{text:"Use general industry knowledge"}),h("small",{text:" e.g. how offset or digital printing works. Facts about Dorma still come only from your site."}))));
+      body.append(h("label",{class:"ai-gen",title:"General explanations are allowed. Facts about the company (clients, results, numbers, what it offers) still come only from your site and notes."},g,
+        h("span",{},h("b",{text:"Use general industry knowledge"}),h("small",{text:" e.g. how offset or digital printing works. Facts about the company still come only from your site."}))));
     }
     const go=h("button",{type:"button",class:"btn primary",html:SPARK+(result?"Try again":{write:"Write",improve:"Improve",shorten:"Shorten",lengthen:"Make it longer",translate:"Translate",describe:"Describe"}[action]),disabled:busy});
     const msg=h("span",{class:"ai-msg",role:"status"});
@@ -233,7 +234,7 @@ export function openAi(ctx){
     const keep=ctx.free?null:h("button",{type:"button",class:"btn",text:"Save to archive",disabled:!result,title:"Keep this text to reuse later on the site or in a Social post",
       onclick:async()=>{ keep.disabled=true; if (await saveToArchive(entry())) keep.textContent="Saved ✓"; else keep.disabled=false; }});
     const st2=AI.status, usage=st2.limit?`Today: ${st2.used||0} of ${st2.limit} AI requests`:"";
-    body.append(h("div",{class:"ai-foot"},h("p",{class:"ai-note",html:"AI can get things wrong, so read it before you publish. It doesn't make up clients or results: missing facts show as <b>[To be supplied by Dorma]</b>."+(usage?"<br>"+esc(usage):"")}),
+    body.append(h("div",{class:"ai-foot"},h("p",{class:"ai-note",html:"AI can get things wrong, so read it before you publish. It doesn't make up clients or results: missing facts show as <b>[To be supplied]</b>."+(usage?"<br>"+esc(usage):"")}),
       h("div",{class:"ai-btns"},h("button",{type:"button",class:"btn",text:"Cancel",onclick:close}),keep,apply)));
     if (brief && !result) setTimeout(()=>brief.focus({preventScroll:true}),30);
 
@@ -307,6 +308,8 @@ function notReady(st,close){
 }
 
 /* ================= Writing help → AI writer ================= */
+/* notes longer than what one request carries: say so, because the rest is never read */
+function notesLeft(D){ const n=String(D.ai.brand||"").length; return n>4000?h("p",{class:"ai-warn",text:"The notes below are "+n.toLocaleString("en")+" letters long and the AI reads the first 4,000. Put what matters most in the fact sheet."}):null; }
 export function panelAI(body){
   const D=Store.draft;
   body.append(h("p",{class:"adm-intro",text:"Write with AI adds a small AI button beside the text boxes in the studio. It drafts, improves, shortens, lengthens and translates text in English and Arabic side by side, and describes Library pictures for their alt text and SEO fields. You always see the suggestion first and choose whether to use it. It uses Google's free Gemini service through your own Supabase project, so the key never appears on the site. When Gemini is busy, it can quietly ask Groq or OpenRouter instead (free plans, optional keys below)."}));
@@ -329,16 +332,17 @@ export function panelAI(body){
   body.append(card("Set up (one time)",setup));
   body.append(card("Settings",fieldsFor(D.ai,[
     ["enabled","toggle","Show the AI buttons beside text boxes"],
-    ["general","toggle","Use general industry knowledge by default (how offset or digital printing works, materials, finishing…). Facts about Dorma still come only from the site and the notes below"],
+    ["general","toggle","Use general industry knowledge by default (how offset or digital printing works, materials, finishing…). Facts about the company still come only from the site and the notes below"],
     ["model","select","Gemini model",{options:[["flash","Gemini Flash: better writing (recommended)"],["lite","Gemini Flash-Lite: lighter, more free uses per day"]],preview:false}],
     ["articleModel","select","Gemini model for articles",{options:[["flash","Gemini Flash: better writing (recommended)"],["same","The same as above"]],preview:false,hint:"Used by News and articles → Create an article with AI. When Flash is out of free uses, Flash-Lite is tried next."}],
     ["order","select","When Gemini is busy",{options:AI_ORDERS,preview:false}],
   ])));
   body.append(voiceCard());
   body.append(card("What the AI should know",
-    h("p",{class:"adm-intro",style:"margin:0",text:"Sent with every request. Facts about Dorma come only from these notes, the box you are writing in and the boxes around it. It never invents clients, projects, numbers or results, or says Dorma offers something the site doesn't; where a fact is missing it writes [To be supplied by Dorma] so you can fill it in. With general industry knowledge on, it may also explain topics in general terms (for example how offset printing differs from digital)."}),
+    h("p",{class:"adm-intro",style:"margin:0",text:"Sent with every request. Facts about the company come only from the company fact sheet, these notes, the box you are writing in and the boxes around it. It never invents clients, projects, numbers or results, or says the company offers something the site doesn't; where a fact is missing it writes [To be supplied] so you can fill it in. With general industry knowledge on, it may also explain topics in general terms (for example how offset printing differs from digital)."}),
+    sheetNote(D), notesLeft(D),
     fieldsFor(D.ai,[
-      ["brand","area","About Dorma: facts and voice",{wide:true,hint:"Add real facts you are happy for it to use (services, years, places you work). Leave out anything private."}],
+      ["brand","area","About the company: longer notes",{wide:true,hint:"Anything the fact sheet is too short for. The first 4,000 letters are read. Leave out anything private."}],
       ["arabic","area","Notes for the Arabic",{wide:true}],
       ["avoid","text","Words and phrases to avoid",{wide:true,hint:"Separate with commas."}],
     ])));
@@ -385,7 +389,7 @@ function presetsEditor(){
 function refsEditor(){
   const D=Store.draft, box=h("div",{class:"ai-refs-ed"});
   const draw=()=>{ box.textContent="";
-    box.append(h("p",{class:"adm-intro",style:"margin:0",text:"Websites with useful information (a supplier's guide to paper types, an exhibition's rules, a trade glossary…). Ticked ones are read with every request by default; you can change it in the AI window. The AI uses them for facts and terms, writes in its own words, and never presents another company's clients or numbers as Dorma's. Up to 3 pages are read per request; pages that need JavaScript or a login can't be read."}));
+    box.append(h("p",{class:"adm-intro",style:"margin:0",text:"Websites with useful information (a supplier's guide to paper types, an exhibition's rules, a trade glossary…). Ticked ones are read with every request by default; you can change it in the AI window. The AI uses them for facts and terms, writes in its own words, and never presents another company's clients or numbers as yours. Up to 3 pages are read per request; pages that need JavaScript or a login can't be read."}));
     (D.ai.refs||[]).forEach((r,i)=>{
       const on=h("input",{type:"checkbox","aria-label":"Use by default"}); on.checked=!!r.on; on.addEventListener("change",()=>{ r.on=on.checked; touchAi(); });
       const url=h("input",{type:"url",value:r.url||"",placeholder:"https://…","aria-label":"Address"}); url.addEventListener("input",()=>{ r.url=url.value.trim(); touchAi(); });
@@ -465,7 +469,7 @@ function setupSteps(open){
   d.append(ol);
   d.append(h("p",{},h("b",{text:"Optional backups for when Gemini is busy. "}),"All three are free and need no card. The studio tries them automatically, in the order chosen under Settings, and the same notes and AI glossary rules apply. Add any of them:"));
   const ol2=h("ol",{});
-  ol2.append(h("li",{},h("b",{text:"Groq (fast). "}),"Open ",h("a",{href:GROQ_URL,target:"_blank",rel:"noopener",text:"Groq console → API Keys"}),", sign in (Google sign-in works), press ",h("b",{text:"Create API Key"}),", give it a name such as Dorma and copy it. In ",h("a",{href:SECRETS_URL,target:"_blank",rel:"noopener",text:"Supabase → Edge Functions → Secrets"}),", add ",h("code",{text:"GROQ_API_KEY"})," ",copy("GROQ_API_KEY")," with the key as its value. Groq can't look at pictures, so picture descriptions skip it."));
+  ol2.append(h("li",{},h("b",{text:"Groq (fast). "}),"Open ",h("a",{href:GROQ_URL,target:"_blank",rel:"noopener",text:"Groq console → API Keys"}),", sign in (Google sign-in works), press ",h("b",{text:"Create API Key"}),", give it a name you will recognise and copy it. In ",h("a",{href:SECRETS_URL,target:"_blank",rel:"noopener",text:"Supabase → Edge Functions → Secrets"}),", add ",h("code",{text:"GROQ_API_KEY"})," ",copy("GROQ_API_KEY")," with the key as its value. Groq can't look at pictures, so picture descriptions skip it."));
   ol2.append(h("li",{},h("b",{text:"OpenRouter (many free models). "}),"Open ",h("a",{href:OPENROUTER_URL,target:"_blank",rel:"noopener",text:"OpenRouter → Keys"}),", sign in, press ",h("b",{text:"Create API Key"}),", leave the credit limit empty and copy the key. In Supabase Secrets, add ",h("code",{text:"OPENROUTER_API_KEY"})," ",copy("OPENROUTER_API_KEY"),". The studio only ever uses OpenRouter's free models, so nothing is charged even if a card is added there later."));
   ol2.append(h("li",{},h("b",{text:"Mistral (last resort). "}),"Open ",h("a",{href:MISTRAL_URL,target:"_blank",rel:"noopener",text:"Mistral → API keys"}),", sign up, choose the free ",h("b",{text:"Experiment"})," plan (it asks for a phone number, not a card), create a key and copy it. In Supabase Secrets, add ",h("code",{text:"MISTRAL_API_KEY"})," ",copy("MISTRAL_API_KEY"),". It isn't used for picture descriptions. On the free plan Mistral may use what you send to train its models."));
   ol2.append(h("li",{},"Press ",h("b",{text:"Check again"}),". The Status card lists which services have a key."));
@@ -477,7 +481,7 @@ function setupSteps(open){
 function tryIt(){
   const wrap=h("div",{class:"fields"}), D=Store.draft;
   const langs=D.site.languages==="both"?["en","ar"]:D.site.languages==="ar"?["ar"]:["en"];
-  const brief=h("input",{type:"text",value:"One sentence that introduces Dorma to a new visitor.","aria-label":"Brief"});
+  const brief=h("input",{type:"text",value:"One sentence that introduces the company to a new visitor.","aria-label":"Brief"});
   const out=h("div",{class:"ai-try"}), go=h("button",{type:"button",class:"btn primary",html:SPARK+"Write a test sentence"});
   go.addEventListener("click",async()=>{
     go.disabled=true; out.textContent="Writing…";

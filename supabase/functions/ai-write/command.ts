@@ -4,6 +4,8 @@
    Gemini answers with a short plan of steps using only those ids. The studio checks every step again,
    shows it to the editor and only acts after a tap or a spoken "yes". Publish is never done without its own confirm.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
+// @ts-ignore (Deno wants the extension)
+import { whoIs, arabicName, type Company } from './company.ts';
 
 export const STEP_KINDS = ['set', 'click', 'go', 'tab', 'undo', 'redo', 'publish', 'preview', 'livePreview', 'outline', 'none'] as const;
 export type StepKind = typeof STEP_KINDS[number];
@@ -20,7 +22,7 @@ export interface CommandRequest {
   places: Place[];
   /** steps already done for this command (when the studio asks again after opening a tab or a part) */
   done: string[];
-  brand: string;
+  brand: string; company?: Company;
 }
 export interface Step { do: StepKind; id?: string; value?: string; what?: string }
 export interface Plan { say: string; steps: Step[]; more: boolean }
@@ -67,7 +69,7 @@ export function cleanCommand(body: unknown): CommandRequest | string {
 
 export function commandSystem(r: CommandRequest): string {
   return [
-    'You turn a spoken instruction into steps in a website editing studio (the studio of Dorma Advertising, a bilingual English and Arabic website).',
+    `You turn a spoken instruction into steps in a website editing studio. The website is that of ${whoIs(r.company)}.`,
     'The editor spoke in ' + (r.lang === 'ar' ? 'Arabic' : 'English') + '. Speech recognition may have small mistakes: read for the meaning.',
     'You get the CONTROLS on the screen now (each with an id), the PLACES the editor can go to and the TABS. Use only those ids. Never invent an id.',
     'STEPS you can use:',
@@ -79,11 +81,12 @@ export function commandSystem(r: CommandRequest): string {
     '- {"do":"publish"}: only when the editor clearly asks to publish. The studio always asks them to confirm.',
     'Each step has "what": a short plain description of the step for the editor, in the language they spoke.',
     'If what they want is not on the screen yet, first go to the place or tab, or click to open the part, and set "more": true. The studio does those steps, then asks you again with the new controls. Do not guess controls you cannot see.',
-    'When writing text for a box: write it as finished website copy in the language of that box (a box with lang "ar" gets Arabic, written as a native copywriter would; Dorma is دورما). Keep the facts the editor gave; never invent clients, numbers or results. When they dictate exact words, use their words.',
+    'When writing text for a box: write it as finished website copy in the language of that box (a box with lang "ar" gets Arabic, written as a native copywriter would). Keep the facts the editor gave; never invent clients, numbers or results. When they dictate exact words, use their words.',
     'When the instruction is unclear, or nothing on the screen fits, return no steps and ask a short question in "say".',
     '"say" is one short sentence for the editor in the language they spoke: what you will do, or your question.',
     'Never remove or delete anything unless the editor clearly asked for it.',
-    r.brand ? '\nABOUT DORMA (for wording only):\n' + r.brand : '',
+    arabicName(r.company),
+    r.brand ? '\nABOUT THE COMPANY (for wording only):\n' + r.brand : '',
     '\nAnswer with JSON only: {"say":"…","steps":[…],"more":false}',
   ].filter(Boolean).join('\n');
 }

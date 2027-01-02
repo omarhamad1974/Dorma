@@ -27,6 +27,6 @@ export function specGaps(sec) {
     .filter((g) => g.missing && g.missing !== 'both'); // a completely empty row is just an unused line, not a gap
 }
 
-/** A value still written as a placeholder such as [To be supplied by Dorma] (studio reminder before Publish). */
+/** A value still written as a placeholder such as [To be supplied] (studio reminder before Publish). */
 export const isPlaceholder = (v) => /^\s*\[[^\]]+\]\s*$/.test(P(v));
 export const placeholderRows = (sec) => rowsOf(sec).filter((r) => isPlaceholder(r.value) || isPlaceholder(r.label)).length;

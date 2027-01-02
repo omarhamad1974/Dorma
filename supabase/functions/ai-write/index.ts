@@ -21,6 +21,7 @@ import { cleanDesignRef, designRefBody, readDesignRef } from './designref.ts';
 import { cleanService, serviceBody, readService } from './servicewrite.ts';
 import { cleanArticle, articleBody, readArticle, cleanTopics, topicsBody, readTopics } from './articlewrite.ts';
 import { cleanDaVinci, daVinciBody, readDaVinci } from './davinci.ts';
+import { cleanCompany } from './company.ts';
 import { cleanSlideIdeas, slideIdeasBody, readSlideIdeas } from './slideideas.ts';
 
 import { PROVIDER_ENV, PROVIDER_IDS, PROVIDER_NAME, CHAT_URL, WAIT_S, providerOrder, modelsFor, chatBody, fromChat, hasImage, outcomeOf, viaLine,
@@ -94,6 +95,10 @@ Deno.serve(async (req) => {
   const r = batch || cmd || fill || ref || svc || art || top || sld || dv ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
+  /* whose website this is: the site's own fact sheet, so every text is written as that company */
+  const company = cleanCompany(body.company);
+  for (const x of [batch, cmd, fill, svc, art, top, sld, r]) if (x && typeof x === 'object') x.company = company;
+
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
   if (body.glossary && (batch || fill || svc || art || sld || r)) {
     const g = glossaryPrompt(cleanGlossary(body.glossary), batch || svc ? ['en', 'ar'] : sld ? (sld.arabic ? ['en', 'ar'] : ['en']) : fill ? ['en'] : art ? [art.lang] : r!.langs);
@@ -150,7 +155,7 @@ Deno.serve(async (req) => {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys.gemini }, body: JSON.stringify(gBody(model)), signal })
           : await fetch(CHAT_URL[p], {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${keys[p]}`, ...(p === 'openrouter' ? { 'X-Title': 'Dorma studio' } : {}) },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${keys[p]}`, ...(p === 'openrouter' ? { 'X-Title': 'Website studio' } : {}) },
             body: JSON.stringify(chatBody(gBody(model) as Parameters<typeof chatBody>[0], p, model)), signal });
       } catch { why = 'timeout'; break; }
       const raw = await res.json().catch(() => null);

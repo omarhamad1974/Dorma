@@ -18,6 +18,28 @@ State of things on **31 December 2026** (code up to pull request #323). What the
 
 ---
 
+## Dorma X (approved 2 Jan 2027)
+
+Dorma X is the global system: categories, services, Library, references, sentences, wording and templates. It has its own separate address. Dorma and The Wayout are client sites beside it; a site takes what it chooses and keeps its own local resources. The goal: websites and blogs that update with as few AI tokens as possible.
+
+Omar's rules for the build: phase by phase, merge each one when it is done and tell him, update the handoff and `CLAUDE.md` each time. Deletions need his yes first.
+
+| Phase | What | State |
+|---|---|---|
+| Tidy | Hide 46 ready sections and 30 page starters that repeat others | Done 2 Jan |
+| 1 | Company fact sheet per site; the AI writes as the site's own company | Done 2 Jan. Left: Dorma's own sheet, after Omar reads it |
+| 2 | Dorma X gets its own private place and address, starting as a cleaned copy of Dorma's global parts | Next |
+| 3 | Sites take categories, services, references, sentences and Library folders from it, or make their own copy | |
+| 4 | Dorma becomes a client site (backup, then a before and after check) | |
+| 10 | Reference finder: a free AI proposes references per service or category with their sources, the admin picks; general knowledge on or off and a choice of AI (free, or Claude) on each step; the same for pillars, topics and articles | Best before 5 and 6 |
+| 5 | Content pillars per company | |
+| 6 | Blog pipeline: blog page and Home part in new sites, articles keep their service, approval in one go | |
+| 7 | One place for any .md file; marks on texts whose facts changed | |
+| 8 | One form that builds a whole draft website | |
+| 9 | Carousel lines, voiceover, music and video tools on every site | |
+
+Left out on purpose: a Library photo search by category (he dropped it, 2 Jan). Free web search through Gemini works only on 2.5 Flash-Lite (500 a day, checked 2 Jan).
+
 ## The service as the source everywhere (approved 27 Dec 2026)
 
 Part 1 (carousels, videos, folders with texts) and part 2 (sections, cards, flows, pages, photo grids, backgrounds, saved settings) and part 3 (Make a whole website: style first, how deep, About sections to tick, pages that keep following their service; Video templates ask the two questions; Make a post from a folder with its own words) are built. Still open:

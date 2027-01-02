@@ -15,6 +15,8 @@
    Placeholder words: any "[…]" left in the site's text (not "[[picture]]" links). placeholders() lists them, and the
    studio warns before Publish while a site made from a built-in kit still has some. */
 import { BUILTIN_KITS, CONTACT, S } from './kitsready';
+import { factBlanks } from './companyfacts';
+import { sheetBlanks } from './factsheet';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -144,6 +146,7 @@ export function applyBrand(cfg, brand, { colours = true } = {}) {
     cfg.theme.swatches = [{ name: 'Main colour', hex: c1, note: 'buttons, links and highlights' }, { name: 'Second colour', hex: c2, note: 'second accent' }];
     cfg.theme.imageOverlay = { ...(cfg.theme.imageOverlay || {}), c1, c2 };
   }
+  cfg.company = { ...sheetBlanks(), what: T(b.line, b.lineAr) }; cfg.site.facts = factBlanks(); // never another company's sheet or numbers
   if (isObj(cfg.ai)) { cfg.ai.brand = [b.name + (b.nameAr ? ' (' + b.nameAr + ')' : '') + (b.line ? '. ' + b.line : '.'), b.about].filter(Boolean).join('\n'); cfg.ai.arabic = b.nameAr ? 'Write the name as ' + b.nameAr + '.' : ''; cfg.ai.refs = []; }
   return cfg;
 }

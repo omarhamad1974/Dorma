@@ -163,6 +163,6 @@ function review(D, rows, fails, out, arabic, done) {
     S.undo = { what: `${r.n} service text${r.n === 1 ? '' : 's'}`, undo: r.undo };
     touch(); toast(`Put in ${r.n} text${r.n === 1 ? '' : 's'}. Undo is at the top of the check.`); out.textContent = ''; done();
   } });
-  out.append(h('p', {}, h('b', { text: 'Check the new texts. ' }), 'Untick or edit any, then put them in. Missing facts show as [To be supplied by Dorma].'), list,
+  out.append(h('p', {}, h('b', { text: 'Check the new texts. ' }), 'Untick or edit any, then put them in. Missing facts show as [To be supplied].'), list,
     h('div', { class: 'ai-row' }, keep, h('button', { type: 'button', class: 'btn', text: 'Throw them away', onclick: () => { out.textContent = ''; } })));
 }

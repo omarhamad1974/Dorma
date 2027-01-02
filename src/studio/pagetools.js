@@ -6,7 +6,7 @@
    Only blocks.js is imported (it imports nothing itself). Section types come in as a parameter. */
 import { styleKind, setStyleKind } from './secstyle';
 import { adCarousels, adName } from './adcarousels';
-import { TEMPLATES, shownTemplates, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
+import { TEMPLATES, shownTemplates, alsoNamed, BLOCK_GROUPS, MODAL_TEMPLATES, sectionFromTemplate, modalTemplateSections, placement, copyOf, blockById } from './blocks';
 import { canon } from './navmodel';
 import { asTemplate } from './followservice';
 import { davinciEntries, keptSection } from './davincigallery';
@@ -40,7 +40,7 @@ export function galleryEntries(cfg, types, { inModal = false, newModal = false }
   out.push(...davinciEntries(cfg, { types, inModal }));
   shownTemplates().forEach((t) => {
     if (!types[t.type] || skipType(t.type, inModal)) return;
-    out.push({ key: 't:' + t.id, kind: 'template', id: t.id, group: t.group, label: t.label, type: t.type, hint: t.hint || '', words: (types[t.type] || {}).label || '' });
+    out.push({ key: 't:' + t.id, kind: 'template', id: t.id, group: t.group, label: t.label, type: t.type, hint: t.hint || '', words: ((types[t.type] || {}).label || '') + ' ' + alsoNamed(t.id) });
   });
   RECIPES.forEach((r) => {
     out.push({ key: 'r:' + r.id, kind: 'recipe', id: r.id, group: 'recipes', label: r.label, type: (TEMPLATES.find((t) => t.id === r.parts[0]) || {}).type || 'cards', hint: r.hint, words: 'several sections recipe run ' + r.parts.join(' ') });
@@ -331,7 +331,7 @@ export const RECIPES = [
   { id: 'r-project', label: 'Project story strip: before and after, steps, photos, quote', hint: 'Before and after, how it went, the photos (set the gallery to the project\'s Library category) and the client\'s words.', parts: ['compare', 'project-steps', 'gallery-latest', 'quotes'] },
   { id: 'r-campaign', label: 'Campaign landing: cut-out hero, planner, brief form, WhatsApp', hint: 'Everything a campaign page needs, top to bottom.', parts: ['fl-hero-cutout', 'planner-tiles', 'brief-campaign', 'cta-whatsapp'] },
   { id: 'r-trust', label: 'Trust band: client logos, numbers since 2000, moving services', hint: 'A logo strip that fills from a Library category, the numbers band (put real figures) and the services gliding past.', parts: ['logo-marquee', 'stats-since', 'strip-words'] },
-  { id: 'r-offer', label: 'Seasonal offer: moving strip, offer poster, WhatsApp', hint: 'A moving strip, the offer poster and a WhatsApp button. The end date says [To be supplied by Dorma] until you write it.', parts: ['strip-offer', 'fl-poster-offer', 'cta-whatsapp-offer'] }
+  { id: 'r-offer', label: 'Seasonal offer: moving strip, offer poster, WhatsApp', hint: 'A moving strip, the offer poster and a WhatsApp button. The end date says [To be supplied] until you write it.', parts: ['strip-offer', 'fl-poster-offer', 'cta-whatsapp-offer'] }
 ];
 /** The sections of a recipe (fresh ids). blanks = SECTION_BLANK. */
 export function recipeSections(id, blanks) {

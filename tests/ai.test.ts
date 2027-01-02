@@ -81,8 +81,7 @@ describe('general industry knowledge', () => {
     expect(off).toMatch(/Use only facts found/);
     const on = systemPrompt(req({ action: 'write', brief: 'Explain offset printing', general: true }));
     expect(on).toMatch(/general knowledge/);
-    expect(on).toMatch(/offset/);
-    expect(on).toMatch(/never say Dorma offers a service/);
+    expect(on).toMatch(/never say the company offers a service/);
     expect(on).toContain(GAP);
     expect(on).not.toMatch(/Use only facts found/);
   });
@@ -197,7 +196,7 @@ describe('reference websites', () => {
     const r = req({ action: 'write', brief: 'x' }); r.refs = [{ url: 'https://ex.com', title: 'Guide', text: 'Offset suits long runs.' }];
     const u = up2(r);
     expect(u).toMatch(/REFERENCE PAGES/);
-    expect(u).toMatch(/never present them as Dorma/);
+    expect(u).toMatch(/never present them as its own/);
     expect(u).toContain('Offset suits long runs.');
   });
   it('picks saved defaults plus a one-off link', () => {

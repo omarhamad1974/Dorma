@@ -210,9 +210,9 @@ const PAGES = [
 ];
 
 /* ---------- News & Insights: suggested titles only. Bodies are placeholders until Dorma supplies approved details, so they stay unpublished. ---------- */
-const projectBody = T("## Client Need\n\n[To be supplied by Dorma]\n\n## Services Involved\n\n[To be supplied by Dorma]\n\n## What Dorma Delivered\n\n[To be supplied by Dorma]",
+const projectBody = T("## Client Need\n\n[To be supplied]\n\n## Services Involved\n\n[To be supplied]\n\n## What Dorma Delivered\n\n[To be supplied]",
   "## احتياج العميل\n\n[تزوّدنا به دورما]\n\n## الخدمات المشاركة\n\n[تزوّدنا به دورما]\n\n## ما نفّذته دورما\n\n[تزوّدنا به دورما]");
-const guideBody = T("## Question\n\n[To be supplied by Dorma]\n\n## Practical Steps\n\n[To be supplied by Dorma]\n\n## Related Services\n\n[To be supplied by Dorma]",
+const guideBody = T("## Question\n\n[To be supplied]\n\n## Practical Steps\n\n[To be supplied]\n\n## Related Services\n\n[To be supplied]",
   "## السؤال\n\n[تزوّدنا به دورما]\n\n## الخطوات العملية\n\n[تزوّدنا به دورما]\n\n## الخدمات ذات الصلة\n\n[تزوّدنا به دورما]");
 const POSTS = [
   ["empty-floor-to-booth","news",T("From Empty Floor Space to Exhibition Booth","من مساحة فارغة إلى جناح معرض"),"m-city",projectBody],

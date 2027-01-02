@@ -2,6 +2,7 @@ import { SCRATCH_TYPE, SCRATCH_BLANK } from './scratch';
 import { HOT_LAYOUTS, PIN_LOOKS, LENS_SIZES } from './photodetail';
 import { OPENING_BLANK, OPENING_TYPES } from './openings';
 import { FACT_OPTIONS, factBlanks, syncFacts } from './companyfacts';
+import { sheetBlanks } from './factsheet';
 import { CHANGES, STEP_MODES } from './stepslides';
 import { OBJ_BEHIND, OBJ_MODES, OBJ_MOVES, OBJ_SIDES } from './carouselobject';
 import { EDGE_SHAPES } from './edges';
@@ -72,20 +73,18 @@ const STARTER = {
   },
   /* Studio → Library → Free stock photos: free stock photo search (stock-search edge function). Rejected photos ("pexels:123") stay hidden. */
   stock: { ai: true, orientation: "any", colour: "any", providers: { pexels: true, pixabay: true, unsplash: true }, rejected: [] },
+  /* Site basics → Company fact sheet (factsheet.js): who the company is, sent with every AI request */
+  company: sheetBlanks(),
   /* Studio → Writing help → AI writer: the "Write with AI" buttons (Gemini through the ai-write edge function).
-     The notes are sent with every request so the AI writes in Dorma's voice and only uses real facts. */
+     The notes are sent with every request so the AI writes in the company's voice and only uses real facts. */
   ai: {
     enabled: true,
     model: "flash",
     articleModel: "flash", // Create an article: "flash" or "same" (follow model)
     order: "gemini,groq,openrouter", // who answers when Gemini is busy (keys in Supabase; a service without a key is skipped)
-    general: true,   // may explain general industry topics (offset, digital printing…); Dorma facts still only from the site
-    brand: "Dorma Advertising, established in 2000. Two divisions under one roof:\n" +
-      "- Agency: Creative & Design; Photography, Video & Music; Digital Marketing & Social Media; Websites & Mobile Apps; Event & Activation Logistics.\n" +
-      "- Printing & Production: Printing & Finishing; Giveaways & Branded Merchandise; Packaging; Signage & Displays; In-Store Branding; Booth Production; Custom Fabrication; Event & Activation Accessories.\n" +
-      "Dorma brings agency services and in-house print and production together, from concept and design to manufacturing, delivery, and setup.\n" +
-      "Voice: clear, practical and confident. Explain what Dorma does and how it helps the client. Speak to the client as \"you\".",
-    arabic: "Write Dorma as دورما. Use the same service names as the Arabic site.",
+    general: true,   // may explain general industry topics ; facts about the company still only from the site
+    brand: "", // longer notes about the company; the short version is the company fact sheet (factsheet.js)
+    arabic: "",
     avoid: "world-class, cutting-edge, best-in-class, unleash, elevate, synergy, one-stop shop",
     /* default length and style (choices in supabase/functions/ai-write/prompt.ts TUNE); "auto" lets the box decide */
     style: { length:"auto", words:"", tone:"auto", purpose:"auto", formality:"auto", level:"auto", sentences:"auto", arabicStyle:"auto", cta:"auto", audience:"", extra:"" },

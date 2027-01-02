@@ -1,7 +1,7 @@
 /* ================= STUDIO › NEWS AND ARTICLES › CREATE AN ARTICLE =================
    1. The "Create an article" card: type, tone, length, category, topic, notes and a main link. The AI writes the title, the
       short text and the article in English (ai-write action articleWrite), from the category's own writing reference,
-      the global reference links and the main link, in Dorma's article template (headings, lists, a closing line, tags), then puts it into Arabic. A cover
+      the global reference links and the main link, in the studio's article template (headings, lists, a closing line, tags), then puts it into Arabic. A cover
       picture is picked from the category's Library pictures. "Suggest topics" gives ideas the site has no article about yet.
    2. The Sections card, on every post: each paragraph is a section with its own AI button; between sections the editor can
       insert a Library picture or video, a button or link, or a picture picked from the category. Pictures and buttons go
@@ -144,7 +144,7 @@ export function articleCard() {
     return { s, hint };
   };
   const type = sel('type', ARTICLE_TYPES.map((t) => [t[0], t[1]]), (k) => (ARTICLE_TYPES.find((t) => t[0] === k) || [])[3] || '');
-  const tone = sel('tone', TONES.map((t) => [t[0], t[1]]), (k) => (k === 'auto' ? 'The Dorma voice from your brand notes.' : ''));
+  const tone = sel('tone', TONES.map((t) => [t[0], t[1]]), (k) => (k === 'auto' ? 'The company’s voice, from the fact sheet and your notes.' : ''));
   const len = sel('length', ARTICLE_LENGTHS.map((l) => [l[0], l[1]]), (k) => lengthHint(D.ai, k, F.layout));
   const layout = sel('layout', ARTICLE_LAYOUTS.map((l) => [l[0], l[1]]), (k) => (ARTICLE_LAYOUTS.find((l) => l[0] === k) || [])[2] || '');
   layout.s.addEventListener('change', () => { len.hint.textContent = lengthHint(D.ai, F.length, F.layout); });

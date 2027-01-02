@@ -163,7 +163,7 @@ const DESIGNS = {
     B.words(P(11, 5, 2, 2), P(3, 5, 2, 2), T('Offer', 'عرض'), 'm', { align: 'center', color: '#0b1630' }),
     B.words(P(1, 2, 3, 1), P(1, 1, 3, 1), T('Seasonal offer', 'عرض موسمي'), 'xs', { chip: 'soft', align: 'center' }),
     B.words(P(1, 3, 7, 2), P(1, 2, 4, 2), T('Write the offer in one line', 'اكتب العرض في سطر واحد'), 'l', { valign: 'end' }),
-    B.words(P(1, 5, 4, 1), P(3, 7, 2, 2), T('Offer ends: [To be supplied by Dorma]', 'ينتهي العرض: [تُضاف من قِبل دورما]'), 's', { chip: 'panel' }),
+    B.words(P(1, 5, 4, 1), P(3, 7, 2, 2), T('Offer ends: [To be supplied]', 'ينتهي العرض: [تُضاف لاحقاً]'), 's', { chip: 'panel' }),
     B.button(P(1, 6, 3, 1), P(1, 10, 4, 1), QUOTE('Ask about the offer', 'اسأل عن العرض')),
   ],
 };
@@ -181,7 +181,7 @@ export const LAYOUT_DESIGNS = [
   ['poster-overlap', 'Poster: huge words over a photo', 'Very big words running over a large photo, with a colour circle and sparkles.', 'intro', { rowH: 72 }],
   ['poster-since', 'Poster: Since 2000', 'The year Dorma began, very big, beside an arch photo.', 'intro', { rowH: 64 }],
   ['poster-ring', 'Poster: words inside a ring', 'A title and a button in the middle of a ring, with round photos around it.', 'intro', { rowH: 64 }],
-  ['poster-offer', 'Poster: seasonal offer', 'A photo in a tall pill, a star badge and your offer. The end date says [To be supplied by Dorma] until you write it.', 'offers', { rowH: 64 }],
+  ['poster-offer', 'Poster: seasonal offer', 'A photo in a tall pill, a star badge and your offer. The end date says [To be supplied] until you write it.', 'offers', { rowH: 64 }],
 ];
 export const DESIGN_IDS = LAYOUT_DESIGNS.map((d) => d[0]);
 

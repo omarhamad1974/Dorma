@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { galleryEntries, searchGallery } from '../src/studio/pagetools.js';
 import { FRESH, FRESH_OPTIONS, freshOf, freshColours, freshFields, turnColour } from '../src/studio/fresh.js';
 import { SECTION_TYPES, SECTION_BLANK, STARTER, normalize } from '../src/studio/data.js';
-import { TEMPLATES, shownTemplates, sectionFromTemplate, PAGE_STARTERS, starterSections, starterHero } from '../src/studio/blocks.js';
+import { TEMPLATES, shownTemplates, sectionFromTemplate, PAGE_STARTERS, shownStarters, NEAR_COPIES, starterSections, starterHero } from '../src/studio/blocks.js';
 import { restyle, lookOf } from '../src/studio/restyle.js';
 import { previewHtml } from '../src/studio/typepick.js';
 import { contrast } from '../src/studio/palettes.js';
@@ -62,8 +63,18 @@ describe('every kind of ready section has a modern design', () => {
 });
 describe('fewer, better ready sections and pages', () => {
   it('near-copies leave the lists but keep working', () => {
-    const folded = TEMPLATES.filter((t: Any) => t.folded).map((t: Any) => t.id); expect(folded).toHaveLength(9);
+    const folded = TEMPLATES.filter((t: Any) => t.folded).map((t: Any) => t.id); expect(folded).toHaveLength(9 + 46);
     folded.forEach((id: string) => { expect(make(id), id).toBeTruthy(); expect(shownTemplates().some((t: Any) => t.id === id)).toBe(false); });
+  });
+  it('every hidden near-copy names a shown one of the same kind of use, found by its name too', () => {
+    expect(Object.keys(NEAR_COPIES)).toHaveLength(46); const shown = new Set(shownTemplates().map((t: Any) => t.id));
+    Object.entries(NEAR_COPIES).forEach(([id, use]) => { expect(TEMPLATES.some((t: Any) => t.id === id), id).toBe(true); expect(shown.has(use as string), id + ' → ' + use).toBe(true); });
+    const all = galleryEntries(normalize({}), SECTION_TYPES);
+    expect(searchGallery(all, 'business cards order form', 'template').map((e: Any) => e.id)).toContain('print-3d'); expect(searchGallery(all, 'tabs pills', 'template').map((e: Any) => e.id)).toContain('tabs-cards');
+  });
+  it('the starter list leaves out style pages and older repeats, which still work', () => {
+    const ids = shownStarters().map((p: Any) => p.id); expect(PAGE_STARTERS.length - ids.length).toBe(30);
+    ['services2', 'pricing', 'newspage', 'offerpage'].forEach((id) => expect(ids).toContain(id)); ['presshome', 'casestudy', 'soonpage'].forEach((id) => { expect(ids).not.toContain(id); expect(starterSections(id).length).toBeGreaterThan(1); });
   });
   it('the rebuilt pages open with a modern opening or their own', () => {
     for (const id of ['portfolio', 'about', 'services2', 'faqpage', 'landing', 'eventpage', 'contactpage', 'newspage', 'shoppage', 'teampage', 'printhome', 'agencyhome', 'exhibitionpage', 'productpage', 'campaignbold']) {
