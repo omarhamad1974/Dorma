@@ -38,6 +38,7 @@ describe('sections with 3D models', () => {
     /* the agency's own services, and print work whose names come close */
     const fits: any = { 'Creative & Design': 'pencil', 'Graphic Design & Identity': 'pencil', 'Copy & Script Writing': 'speech-bubble', 'Photography & Videography': 'camera', 'Digital Marketing': 'megaphone', 'Websites & Mobile Apps': 'laptop', 'Social Media Management': 'phone', 'Video Editing & Motion Graphics': 'clapperboard', SEO: 'magnifier' };
     Object.entries(fits).forEach(([w, m]) => expect(modelForWords(w), w).toBe(`3d-models/agency-${m}.glb`));
+    Object.entries({ 'Content creation': 'ring-light', 'Content calendar': 'post-calendar', 'Podcasts': 'microphone', 'Marketing strategy': 'light-bulb', 'Social Media Management': 'phone', 'Video Editing': 'clapperboard' }).forEach(([w, m]) => expect(modelForWords(w), w).toBe(`3d-models/agency-${m}.glb`));
     ['Digital Printing', 'Outdoor Signs', 'Exhibition Booths', 'Packaging', 'Promotional Giveaways'].forEach((w) => expect(modelForWords(w), w).not.toMatch(/agency/));
   });
   it('the service menu fills itself and its services open', () => {
