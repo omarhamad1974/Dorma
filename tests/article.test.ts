@@ -194,7 +194,7 @@ describe('the article template (headings and lists)', () => {
   });
   it('asks for parts, the set words and a closing about Dorma', () => {
     const r = req({ layout: 'headings', words: [250, 300] }), s = articleSystem(r), b = articleBody(r, 'x') as any;
-    expect(s).toContain('250 to 300 words'); expect(s).toContain('3 to 4 sections'); expect(s).toMatch(/closing: .*Dorma/);
+    expect(s).toContain('250 to 300 words'); expect(s).toContain('3 to 4 sections'); expect(s).toMatch(/closing: .*the company/);
     expect(b.generationConfig.responseSchema.required).toContain('sections');
     expect(req({ words: [5, 1] }).words).toBeUndefined();
   });

@@ -20,7 +20,7 @@ describe('the 7 extra templates and special cases', () => {
   });
   it('keeps facts only Dorma can give as placeholders', () => {
     const offer = JSON.stringify(modalTemplateSections('mt-seasonal'));
-    expect(offer).toContain('[To be supplied by Dorma]'); expect(offer).toContain('[تُضاف من قِبل دورما]');
+    expect(offer).toContain('[To be supplied]'); expect(offer).toContain('[تُضاف لاحقاً]');
     expect(offer).not.toMatch(/\d+%/);
   });
   it('the WhatsApp offer message is in both languages', () => {

@@ -201,7 +201,7 @@ function textsView(body) {
       touch(); status(); later();
       const noteIn = h('input', { type: 'text', class: 'lc-note', placeholder: 'What to change (optional): shorter, warmer, mention finishes…', 'aria-label': 'What to change next time' });
       aiLine.replaceChildren(
-        h('span', { class: 'ai-note', text: (got.gap ? 'Written. Fill in the [To be supplied by Dorma] part yourself. ' : 'Written by AI. Check it, then edit it if you like. ') + (got.why ? got.why : '') }),
+        h('span', { class: 'ai-note', text: (got.gap ? 'Written. Fill in the [To be supplied] part yourself. ' : 'Written by AI. Check it, then edit it if you like. ') + (got.why ? got.why : '') }),
         h('div', { class: 'lc-ai-acts' }, noteIn,
           h('button', { class: 'btn sm', type: 'button', text: 'Again', title: 'Writes this box again, with your note', onclick: () => runAi(noteIn.value.trim()) }),
           h('button', { class: 'btn sm', type: 'button', text: 'Undo', title: 'Puts the box back as it was', onclick: () => {

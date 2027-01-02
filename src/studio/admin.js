@@ -1,6 +1,7 @@
 import { OPEN } from './openstate';
 import { styleKind, lookStyle } from './secstyle';
-import { FACTS, factBlanks, linkedFigures, syncFacts } from './companyfacts';
+import { factSheetCard } from './factsheetui';
+import { syncFacts } from './companyfacts';
 import { showKind } from './flowshowmodel';
 import { flowShow } from './flowshow';
 import { carouselFolds, carouselPlace, placeNow } from './carouselfields';
@@ -116,7 +117,7 @@ import { iconAdder, iconSearchBox, filterIcons, groupOf as iconGroupOf } from '.
 import { ensureIcon, packNotInSite, matchIcons } from './iconpack';
 import { panelBlocks, placementBody, placementTitle, saveAsBlockBar, newSaved } from './blockpanel';
 import { FRESH_OPTIONS } from './fresh';
-import { addBlock, PAGE_STARTERS, starterSections, starterHero, shownTemplates, MODAL_TEMPLATES, setTemplateFit } from './blocks';
+import { addBlock, PAGE_STARTERS, shownStarters, starterSections, starterHero, shownTemplates, MODAL_TEMPLATES, setTemplateFit } from './blocks';
 import { fitTemplate } from './templatefit';
 import { openQuickAdd, gapButton, moveButton, keyboardMoves, shortName } from './quickadd';
 import { insertAt } from './pagetools';
@@ -631,7 +632,7 @@ const MEDIA_KINDS=new Set(["image","video","scene","article","pdf"]);
 function bilingual(obj,key,kind){
   const D=Store.draft; if (!D || D.site.languages==="en" || !D.site.languages) return false;
   if (!["text","area","strings","prose"].includes(kind) || MONO_KEYS.has(key) || Array.isArray(obj)) return false;
-  return !(obj===D.loader || obj===D.ai || obj===D.site.contact || obj===D.glossary || (obj && MEDIA_KINDS.has(obj.kind)) || (D.icons||[]).includes(obj)); // icon names and groups are studio words
+  return !(obj===D.loader || obj===D.ai || obj===D.site.facts || (obj===D.company&&!isTx(obj[key])) || obj===D.site.contact || obj===D.glossary || (obj && MEDIA_KINDS.has(obj.kind)) || (D.icons||[]).includes(obj)); // icon names and groups are studio words
 }
 /** A saved colour's hover text: name, what it is for, hex. */
 const swatchTitle=s=>[s.name||"My colour",s.note,s.hex].filter(Boolean).join(" · ");
@@ -1199,15 +1200,6 @@ function formsCard(D){
     fieldsFor(D.site,[["quoteEmail","text","Dorma's email (email app fallback, and shown on printable proposals)",{placeholder:"name@company.com"}]]));
 }
 /* Site basics → Your phone, WhatsApp and email (cfg.site.contact): every Call / WhatsApp / email button with nothing typed uses these (contact.js siteContacts). */
-/* Site basics → Company facts (companyfacts.js): typed once, read by the Numbers sections that name them. */
-function factsCard(D){
-  if (!D.site.facts||typeof D.site.facts!=="object") D.site.facts=factBlanks();
-  const got=h("p",{class:"act-uses",style:"margin:8px 0 0;font-size:.85rem;color:var(--muted)"});
-  const say=()=>{ const n=linkedFigures(Store.draft).length; got.textContent=n?n+(n===1?" number on the site reads":" numbers on the site read")+" from here.":"No number reads from here yet. In a Numbers section, open a figure and set Take the number from."; };
-  const f=fieldsFor(D.site.facts,FACTS.map(([k,l,ex])=>[k,"text",l,{noAi:true,placeholder:ex?"For example "+ex:""}]),()=>{ syncFacts(Store.draft); say(); });
-  say();
-  return card("Company facts",h("p",{class:"adm-intro",style:"margin:0",text:"Type each number once, with a + if you like (150+). Numbers sections can read them, so one change here changes them all. Empty changes nothing. Use only numbers you can prove. Publish to apply."}),f,got);
-}
 /* Site basics → where the Coming soon page went (23 Dec): it is a Spotlight page in the Pages list */
 function spotLinkCard(D){
   const list=D.pages.filter(isSpot), open=p=>{ Admin.sel.pages=p.id; openPanel("pages"); };
@@ -1275,7 +1267,7 @@ function panelSite(body){
   body.append(debugCard());
   if (tabOk("pages")) body.append(spotLinkCard(D));
   body.append(contactCard(D));
-  body.append(factsCard(D));
+  body.append(factSheetCard(D,()=>openPanel("site")));
   if (tabOk("branches")) body.append(card("Branches",h("p",{class:"adm-intro",style:"margin:0"},"More than one place? Give each branch its own address, phone, hours and map in ",h("button",{type:"button",class:"linkish",text:"Branches"+((D.branches||[]).length?" ("+D.branches.length+")":""),onclick:()=>openPanel("branches")}),".")));
   body.append(crumbsCard(D));
   if (tabOk("seo")) body.append(shareCard(D,()=>openPanel("seo"))); // static pages and link previews are built for Dorma only
@@ -3252,7 +3244,7 @@ function newModalMenu(D,done,{label="＋ New"}={}){
     if (v==="main") openMain("popup",done); else if (v==="gallery") modalFromGallery(D,done); else if (v==="ready") modalFromGallery(D,done,"modal"); else askPopup(D,+v,done); });
   const w=typePicker(s,{kind:"create",action:true}); w.classList.add("new-modal"); return w;
 }
-const PAGE_TEMPLATES=[["blank","Page (hero)"],["service","Service page (hero, services list, quote form)"],["catalog","Catalog page (hero, catalog, quote form)"],["article","Article page (hero and text)"],...PAGE_STARTERS.map(p=>[p.id,p.label])];
+const PAGE_TEMPLATES=[["blank","Page (hero)"],["service","Service page (hero, services list, quote form)"],["catalog","Catalog page (hero, catalog, quote form)"],["article","Article page (hero and text)"],...shownStarters().map(p=>[p.id,p.label])];
 function makePage(D,kind="blank",name=""){
   const title=name?titleWith(null,name):"New page";
   let n=1; while (D.pages.some(p=>p.id==="page-"+n)) n++; const id=name&&addressFrom(title,D.pages.map(p=>p.id))||"page-"+n;
@@ -3282,7 +3274,7 @@ function openNewPage(start){
     door("Plan it with me","A few questions, then a list of sections to tick.",()=>{ close(); openPagePlan(); }),
     door("From a service","A page that follows a service in your tree and keeps up with it.",()=>{ close(); createFromServices(); },svc?"":"Add services in Services and categories first."),
     door("Ready pages","Questions, Team, Clients, Testimonials, Our work, How we work, Downloads, Thank you, Page not found. In the site’s look or any style.",()=>{ doors.hidden=true; ready.replaceChildren(readyTiles(()=>close())); ready.hidden=false; }),
-    door("Ready-made starter","Service, catalogue, case study, pricing, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
+    door("Ready-made starter","Service, catalogue, pricing, events, offers, paper guides and more.",()=>{ doors.hidden=true; starters.hidden=false; }),
     door("Spotlight page","A temporary page instead of the site or before it: Coming soon, a greeting, a big offer.",()=>{ doors.hidden=true; spots.hidden=false; }),
     door("A Da Vinci page style","New whole-page looks nobody has yet, to keep and use on any page. Free.",()=>{ close(); openDaVinci({kind:"style"}); }),
     door("A whole page by Da Vinci","Three new pages to pick from, with your own words and pictures. Free.",()=>{ close(); openDaVinci({kind:"page"}); }),

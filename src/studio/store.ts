@@ -4,6 +4,7 @@
    Without Supabase (VITE_OFFLINE=1 or no keys), both live in this browser only. */
 import { filesFor } from './mediadivision';
 import { usedElsewhere } from './sharedlib';
+import { withCompany } from './factsheet';
 import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
 import { jobPrice } from './printforms';
 import { cleanCosts } from './printcost';
@@ -1341,6 +1342,7 @@ export async function callFunction(name: string, body: Record<string, unknown>, 
   if (Store.mode !== 'db') return { ok: false, code: 'offline', message: 'AI writing needs the online studio (this copy saves in the browser only).' };
   if (!Store.session) return { ok: false, code: 'signed_out', message: 'Sign in to the studio to use AI writing.' };
   if (signal?.aborted) return { ...AI_STOPPED };
+  if (name === 'ai-write') body = withCompany(Store.draft, body); // whose website this is, so the AI writes as that company
   const ctl = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);

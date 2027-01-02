@@ -1,6 +1,6 @@
 # Dorma handoff: read this first
 
-A short note for any new Claude session (any account) picking up Dorma work. Last updated **31 Dec 2026**. What the system is: [`dorma-system-full.md`](dorma-system-full.md). What comes next: [`future-plans.md`](future-plans.md), the one current list of plans; the long lists below are the detail.
+A short note for any new Claude session (any account) picking up Dorma work. Last updated **2 Jan 2027**. What the system is: [`dorma-system-full.md`](dorma-system-full.md). What comes next: [`future-plans.md`](future-plans.md), the one current list of plans; the long lists below are the detail.
 Update the "Recently done" and "Pending" lists whenever a PR merges or a plan changes, and keep the copy in the
 project files (`dorma/handoff.md`) the same as this file.
 
@@ -13,6 +13,8 @@ For how the code is laid out, see [`CLAUDE.md`](../CLAUDE.md). For the editor's 
 **Still to try by hand:** each start screen; template → editor → ‹ All videos; Download an image and a video on the phone; each of the seven page styles in light and dark, English and Arabic.
 
 **Good to know:** light-mode visitors now see On screen and On the street pages as light. Sites already made need **Design → Colours → Show the switch in the header**, then Publish.
+
+**Now building: Dorma X** (Omar, 2 Jan 2027). One global system, with Dorma and The Wayout as client sites that take what they choose. The phases and what is done are in [`future-plans.md`](future-plans.md#dorma-x-approved-2-jan-2027). He asked for each phase to be merged when it is done, to be told, and for this file and `CLAUDE.md` to be updated at every phase. Deletions still wait for his yes.
 
 ## How the system fits together
 
@@ -40,7 +42,9 @@ Code notes that belong to those plans:
 - **Move to cPanel**: the Client hosting ZIP carries `.htaccess` (https, one address, fresh pages; `src/studio/htaccess.js`, `scripts/htaccess.mjs`, PR #238). Gap: no automatic re-upload after Publish.
 - **Clean start leftovers**: group B (223 stored files not in any Library) and group D. Storage deletes can't be undone: show Omar the list first.
 
-## Recently done (Dec 2026)
+## Recently done (Dec 2026 and Jan 2027)
+
+- **Dorma X phase 1: company fact sheet and template tidy** (2 Jan): each site has its own fact sheet (form and .md file) and the AI writes as that company; no instruction names Dorma any more (`factsheet.js`, `ai-write/company.ts`). 46 ready sections and 30 page starters that repeated others left the lists, none deleted (`blocks.js NEAR_COPIES`, `shownStarters`). Next: fill Dorma's own sheet, which Omar reviews.
 
 - **Rolling billboard and Scratch to reveal** (31 Dec, stage 4, the last, of ChatGPT batch 3): carousel look `billboard` (`billboardsite.js`), section `scratch` (`scratch.js`).
 - **Puzzle and Gearbox** (31 Dec, stage 3 of ChatGPT batch 3): the checklist drawn as puzzle pieces (`look:'puzzle'`, `puzzle.js`), flow design `gears` with gears that really mesh (`flowshowmodel.js gearTrain`).

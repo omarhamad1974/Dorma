@@ -3,6 +3,8 @@
    related services for its buttons, chosen only from the site's own list. The studio picks the pictures.
    action "slideIdeas"; one use per press. Pure code (no Deno or network), so it runs in the edge function and in vitest alike. */
 // @ts-ignore Deno needs the .ts ending; the studio's TypeScript check (which also reads this file for the tests) doesn't allow it
+import { whoFor, arabicName, sheetBlock, type Company } from './company.ts';
+// @ts-ignore (Deno wants the extension)
 import { cut, factsRule, generalRule, svcRefRule, tidy, LIMITS } from './prompt.ts';
 
 export interface SlideService { id: string; name: string }
@@ -16,7 +18,7 @@ export interface SlideIdeasRequest {
   /** slides the carousel has (and ideas already shown), to match and not to repeat */
   now: SlideNow[];
   words: { title: { en: [number, number]; ar: [number, number] }; text: { en: [number, number]; ar: [number, number] } };
-  svcRef: string; brand: string; arabicNotes: string; avoid: string; general: boolean; glossary?: string;
+  svcRef: string; brand: string; arabicNotes: string; avoid: string; general: boolean; glossary?: string; company?: Company;
 }
 type Pair = { en: string; ar: string };
 export interface SlideIdea { service: string; label: Pair; title: Pair; text: Pair; related: string[] }
@@ -54,9 +56,9 @@ const span = (r: [number, number]) => (r[0] === r[1] ? String(r[0]) : `${r[0]} t
 
 export function slideIdeasSystem(r: SlideIdeasRequest): string {
   const rules = [
-    'You write the big slides of a website carousel for Dorma Advertising, an advertising agency with in-house printing and production, established in 2000, for business buyers in Egypt.',
+    `You write the big slides of a website carousel for ${whoFor(r.company)}.`,
     '',
-    r.general ? generalRule() : factsRule('the brand notes, the service reference and the slides the carousel already has'),
+    r.general ? generalRule(r.company) : factsRule('the brand notes, the service reference and the slides the carousel already has'),
     'EACH IDEA is one slide with a point of its own: a customer\'s situation, a choice they face, or something they can plan. Give every slide a different angle, and spread them evenly over the services listed.',
     '"label": 1 to 4 words, the small line above the title.',
     `"title": ${span(r.words.title.en)} words in English${r.arabic ? ` and ${span(r.words.title.ar)} words in Arabic` : ''}, no full stop.`,
@@ -65,12 +67,13 @@ export function slideIdeasSystem(r: SlideIdeasRequest): string {
     '"related": the ids of 2 or 3 OTHER services that a customer of this slide would also need, exactly as listed under BUTTONS. Only real matches; an empty list is fine.',
     'VOICE. Clear, practical and confident. Speak to the reader as "you". No hype, no clichés, no emojis, no exclamation marks, no quotation marks. Never mention clients, prices, numbers or results.',
   ];
-  if (r.arabic) rules.push('ARABIC. Natural Modern Standard Arabic for Arabic readers, not a word-for-word translation; both languages say the same thing.');
+  if (r.arabic) rules.push('ARABIC. Natural Modern Standard Arabic for Arabic readers, not a word-for-word translation; both languages say the same thing.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''));
   if (r.now.length) rules.push('Match the tone of the slides the carousel already has, and never repeat or reword one of them.');
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.arabic && r.arabicNotes) rules.push(`ARABIC NOTES from the editor: ${r.arabicNotes}`);
   if (r.glossary) rules.push(r.glossary);
   if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
+  const sheet = sheetBlock(r.company); if (sheet) rules.push('', sheet);
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
   const p = r.arabic ? '{"en","ar"}' : '{"en"}';
   rules.push('', `Answer with JSON only: {"slides": [{"service": string, "label": ${p}, "title": ${p}, "text": ${p}, "related": [string]}, …]}.`);

@@ -2,12 +2,14 @@
    a length, a category (its own writing reference), the main link and the global reference links.
    mode "write": the title, the short text and the paragraphs in ONE language (English first).
    mode "translate": the English article put into Arabic, with the same number of paragraphs, so each section lines up.
-   layout "headings": Dorma's article template (an opening, headings with short text and bullet lists, a closing line that
-   invites the reader to contact Dorma, tags). The AI answers in parts; flattenParts turns them into the same list of
+   layout "headings": the studio's article template (an opening, headings with short text and bullet lists, a closing line that
+   invites the reader to get in touch, tags). The AI answers in parts; flattenParts turns them into the same list of
    blocks ("## Heading", "- item" lines, plain text) that "plain" articles use, so the studio handles both alike.
    action "articleTopics": a few article ideas for a service that the site hasn't covered yet.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
 // @ts-ignore Deno needs the .ts ending; the studio's TypeScript check (which also reads this file for the tests) doesn't allow it
+import { callIt, whoFor, whoIs, arabicName, sheetBlock, type Company } from './company.ts';
+// @ts-ignore (Deno wants the extension)
 import { cut, cleanUrls, TUNE, factsRule, generalRule, svcRefRule, refLines, tidy, LIMITS, GAP, GAP_AR, type RefPage } from './prompt.ts';
 
 export const ARTICLE_TYPES = ['news', 'announcement', 'howto', 'case', 'event'] as const;
@@ -58,7 +60,7 @@ export interface ArticleRequest {
   /** the category's own writing reference (brief and notes), from the studio */
   svcRef: string;
   general: boolean;
-  brand: string; arabic: string; avoid: string; glossary?: string;
+  brand: string; arabic: string; avoid: string; glossary?: string; company?: Company;
   /** main link first, then the category's links, then the global ones (3 at most) */
   refUrls: string[]; refs?: RefPage[];
   from?: ArticleFrom;
@@ -109,7 +111,7 @@ const inParts = (r: ArticleRequest) => r.mode === 'write' && r.layout === 'headi
 export function articleSystem(r: ArticleRequest): string {
   const langName = r.lang === 'ar' ? 'natural Modern Standard Arabic' : 'English';
   const rules = [
-    'You write news and blog articles for the website of Dorma Advertising, an advertising agency with in-house printing and production, established in 2000, for business buyers in Egypt.',
+    `You write news and blog articles for the website of ${r.mode === 'translate' ? whoIs(r.company) : whoFor(r.company)}.`,
     'The site editor will read, tune and publish what you write. Write ONE article.',
     '',
   ];
@@ -118,9 +120,9 @@ export function articleSystem(r: ArticleRequest): string {
       'You translate the article below into natural Modern Standard Arabic for Arabic readers: not word for word, but saying the same thing with the same facts.',
       'Some paragraphs carry marks. Keep them: a paragraph that starts with "## " is a heading and stays one line starting with "## "; a list keeps one line per item, each starting with "- ", with the same number of items; keep the web address of a [link](address) unchanged; keep **bold** and > quote marks.',
       `Keep EXACTLY the same number of paragraphs, in the same order, so the sections line up one to one. Keep every placeholder such as ${GAP} as ${GAP_AR}.`,
-      'Keep brand and product names as written. Do not add or remove information.');
+      'Keep brand and product names as written. Do not add or remove information.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''));
   } else {
-    rules.push(r.general ? generalRule() : factsRule('the topic, the notes, the brand notes, the category reference and the reference pages'));
+    rules.push(r.general ? generalRule(r.company) : factsRule('the topic, the notes, the brand notes, the category reference and the reference pages'));
     rules.push(`LANGUAGE. Write in ${langName}.`);
     const plan = LENGTH_PLAN[r.length], words = r.words || plan.words, [h0, h1] = HEADING_PLAN[r.length];
     if (r.layout === 'headings') {
@@ -130,7 +132,7 @@ export function articleSystem(r: ArticleRequest): string {
 - sections: each has a heading of 2 to 7 words in sentence case that says something specific (never "Introduction", "Overview" or "Conclusion"), and one or two paragraphs of 2 or 3 sentences.
 - bullets: in one or two of the sections, where the reader has things to check, compare or prepare, 3 to 5 short items; the last paragraph before them leads into the list and ends with a colon. In the other sections leave bullets empty.
 - after: optional, one short paragraph after the list; otherwise empty.
-- closing: one or two sentences that tell the reader what to share with Dorma (for example the size, the quantity, the place or the artwork that matters for this topic) and what Dorma will help them decide.`);
+- closing: one or two sentences that tell the reader what to share with ${callIt(r.company)} (the details that matter for this topic) and what ${callIt(r.company)} will help them decide.`);
       rules.push('TEXT. Plain text only inside every part: no #, no *, no dashes at the start of a bullet, no emojis, no hashtags, no exclamation marks. TAGS: 3 to 5 short topics in English, each one to three words, capitalised like "Large Format".');
     } else {
     rules.push(TYPE_PLAN[r.type]);
@@ -139,12 +141,13 @@ export function articleSystem(r: ArticleRequest): string {
     rules.push('TITLE. At most 70 characters, clear and specific, no clickbait, no quotation marks, no full stop. SHORT TEXT: one or two sentences of 25 to 40 words that tell the reader what the article gives them; it is shown on the list of articles and under the title.');
     const tone = TUNE.tone.options.find((o) => o[0] === r.tone);
     rules.push(tone && tone[2] ? tone[2] : 'Tone: clear, practical and confident. Short sentences. Speak to the reader as "you". Lead with a concrete client need.');
-    rules.push('SOURCES. Quotes: never invent a quote or attribute words to a person. Reference pages are for facts and terms only: write in your own words and never present another company\'s claims, clients, prices or results as Dorma\'s.');
-    if (r.lang === 'ar') rules.push('ARABIC. Write for Arabic readers, in natural Modern Standard Arabic, with Arabic punctuation.');
+    rules.push('SOURCES. Quotes: never invent a quote or attribute words to a person. Reference pages are for facts and terms only: write in your own words and never present another company\'s claims, clients, prices or results as this company\'s own.');
+    if (r.lang === 'ar') rules.push('ARABIC. Write for Arabic readers, in natural Modern Standard Arabic, with Arabic punctuation.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''));
     if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
     if (r.arabic && r.lang === 'ar') rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
     if (r.glossary) rules.push(r.glossary);
     if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
+    const sheet = sheetBlock(r.company); if (sheet) rules.push('', sheet);
     if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
   }
   rules.push('', inParts(r)
@@ -260,7 +263,7 @@ export interface TopicsRequest {
   have: string[];
   /** other services of the site, when no service was picked */
   services: string[];
-  svcRef: string; brand: string; avoid: string;
+  svcRef: string; brand: string; avoid: string; company?: Company;
 }
 export interface TopicIdea { topic: string; why: string; type: ArticleType }
 
@@ -278,16 +281,17 @@ export function cleanTopics(body: unknown): TopicsRequest | string {
 
 export function topicsBody(r: TopicsRequest, model: string): Record<string, unknown> {
   const rules = [
-    'You plan blog articles for the website of Dorma Advertising, an advertising agency with in-house printing and production, for business buyers in Egypt.',
+    `You plan blog articles for the website of ${whoFor(r.company)}.`,
     `Suggest ${r.count} different article topics in English.`,
     'Each topic is one specific line of 5 to 14 words that answers a real question a buyer has before ordering (choosing, comparing, preparing, planning, avoiding a mistake). No clickbait and no quotation marks.',
     'Each "why" is one short sentence saying who it helps and with which decision.',
     'Each "type" is "howto" for advice, or "announcement" only when the editor\'s hint is about something new. Never suggest news, events or case studies: you do not know of any.',
-    'Never mention clients, prices, numbers or results, and never say Dorma offers something the notes do not say.',
+    'Never mention clients, prices, numbers or results, and never say the company offers something the notes do not say.',
     'Do not repeat or reword an article the site already has.',
   ];
   if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
   if (r.svcRef) rules.push('', svcRefRule(), r.svcRef);
+  const sheet = sheetBlock(r.company); if (sheet) rules.push('', sheet);
   if (r.brand) rules.push('', 'BRAND NOTES (from the editor):', r.brand);
   rules.push('', 'Answer with JSON only: {"topics": [{"topic": string, "why": string, "type": string}, …]}.');
   const user: string[] = [];

@@ -66,7 +66,7 @@ export function refEditor(c, onChange = () => {}) {
     box.append(
       ta('brief', 'Writing brief (what the AI should explain, an example to use)', 'e.g. Use a high-volume brochure run to explain plates, setup costs and repeatable colour.'),
       ta('briefAr', 'Writing brief in Arabic (optional)', '', 2, 'rtl'));
-    const links = h('div', { class: 'sr-links' }, h('span', { class: 'sr-lbl', text: 'Reference links (the AI reads up to 3 per request; it never copies them or presents their claims as Dorma\'s)' }));
+    const links = h('div', { class: 'sr-links' }, h('span', { class: 'sr-lbl', text: 'Reference links (the AI reads up to 3 per request; it never copies them or presents their claims as yours)' }));
     ((c.ref && c.ref.links) || []).forEach((l, i) => {
       const u = h('input', { type: 'url', value: l.url || '', placeholder: 'https://…', 'aria-label': 'Link' }), n = h('input', { type: 'text', value: l.label || '', placeholder: 'Name (optional)', 'aria-label': 'Link name' });
       u.addEventListener('change', () => { l.url = u.value.trim(); changed(); });
@@ -76,7 +76,7 @@ export function refEditor(c, onChange = () => {}) {
         h('button', { type: 'button', class: 'btn sm danger', text: 'Remove', onclick: () => { c.ref.links.splice(i, 1); if (!cleanRef(c.ref)) delete c.ref; changed(); draw(); } })));
     });
     if (((c.ref && c.ref.links) || []).length < MAX_LINKS) links.append(h('button', { type: 'button', class: 'btn sm', text: 'Add a link', onclick: () => { get().links = [...(c.ref.links || []), { url: '', label: '' }]; draw(); } }));
-    box.append(links, ta('notes', 'Editorial notes (for you and the AI only; never published)', 'e.g. Ask Dorma which binding methods are done in house before publishing.', 2));
+    box.append(links, ta('notes', 'Editorial notes (for you and the AI only; never published)', 'e.g. Ask the workshop which binding methods are done in house before publishing.', 2));
     const off = h('input', { type: 'checkbox', checked: !!(c.ref && c.ref.off) || null });
     off.addEventListener('change', () => { get().off = off.checked || undefined; if (!off.checked) delete c.ref.off; changed(); });
     box.append(h('label', { class: 'toggle' }, off, h('span', { text: 'Don\'t use it for now' })));
@@ -207,7 +207,7 @@ export function panelSvcRefs(body) {
   const on = h('input', { type: 'checkbox', checked: S.on !== false || null }), lk = h('input', { type: 'checkbox', checked: S.links !== false || null });
   on.addEventListener('change', () => { S.on = on.checked; touch(); });
   lk.addEventListener('change', () => { S.links = lk.checked; touch(); });
-  const rules = h('textarea', { rows: 7, 'aria-label': 'House rules for service copy', placeholder: 'e.g. Write original copy. Never attribute a supplier\'s prices, certifications or turnaround times to Dorma. Lead with a concrete customer need…' });
+  const rules = h('textarea', { rows: 7, 'aria-label': 'House rules for service copy', placeholder: 'e.g. Write original copy. Never attribute a supplier\'s prices, certifications or turnaround times to us. Lead with a concrete customer need…' });
   rules.value = S.rules || ''; rules.addEventListener('input', () => { S.rules = rules.value; touch(); });
   body.append(card('House rules',
     h('label', { class: 'toggle' }, on, h('span', { text: 'Use the service references when the AI writes' })),
@@ -278,7 +278,7 @@ function writeCard(redraw) {
   const out = h('div', { class: 'sr-run' });
   go.addEventListener('click', () => run(plan(), out, { note: note.value, tune: st.tune, general: general.checked }, redraw));
   box.append(parts, words, h('div', { class: 'ai-row' }, only, which), pickBox, note, tuneBlock(st, arabicSite() ? ['en', 'ar'] : ['en'], () => {}, { refs: false }),
-    h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge (facts about Dorma still only from your site and notes)' })), line, h('div', { class: 'ai-row' }, go), out);
+    h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge (facts about the company still only from your site and notes)' })), line, h('div', { class: 'ai-row' }, go), out);
   return box;
 }
 
@@ -341,7 +341,7 @@ function review(rows, fails, out, redraw) {
     lastUndo = { what: `Wrote ${r.n} text${r.n === 1 ? '' : 's'} for the services.`, undo: r.undo };
     touch(); toast(lastUndo.what + ' Check them in Services and categories.'); redraw();
   } });
-  out.append(h('p', {}, h('b', { text: 'Check the new texts. ' }), 'Untick or edit any, then put them in. Missing facts show as [To be supplied by Dorma].'), list,
+  out.append(h('p', {}, h('b', { text: 'Check the new texts. ' }), 'Untick or edit any, then put them in. Missing facts show as [To be supplied].'), list,
     h('div', { class: 'ai-row' }, keep, h('button', { type: 'button', class: 'btn', text: 'Throw them away', onclick: () => { out.textContent = ''; } }),
       h('button', { type: 'button', class: 'btn', text: 'Open Services and categories', onclick: () => openPanel('categories') })));
 }

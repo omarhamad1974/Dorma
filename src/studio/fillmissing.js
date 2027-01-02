@@ -10,7 +10,7 @@
    the AI is reached through the ai-write edge function (actions writeBatch and translateBatch). */
 import { readBox, planArabic, hasWords, SKIP_KEYS } from './translate';
 import { glossaryForRequest } from '../../supabase/functions/ai-write/glossary';
-import { GAP } from '../../supabase/functions/ai-write/prompt';
+import { hasGap } from '../../supabase/functions/ai-write/prompt';
 import { aiOrder } from './aitext';
 import { boxWords } from './ailengths.js';
 
@@ -143,7 +143,7 @@ export function applyEnglish(batch, items){
     const got = str(items && items[r.id]).trim();
     if (!got){ r.why = "No English came back"; failed.push(r); return; }
     if (r.box.kind === "strings" && !lines(got).length){ r.why = "The list came back empty"; failed.push(r); return; }
-    r.en = got; r.gap = got.includes(GAP);
+    r.en = got; r.gap = hasGap(got);
     writeEnglish(r.tmp, "v", r.box.kind, got);
     done.push(r);
   });

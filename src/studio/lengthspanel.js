@@ -76,7 +76,7 @@ export function lengthsCard() {
     h('p', { class: 'hint', text: 'Used every time a service text is written with AI: Missing texts → Services, Write every service and Check every service\'s texts → Fill the gaps.' }),
     holder,
     h('label', { class: 'ai-f wide' }, h('span', { text: 'A note for every service (optional)' }), note),
-    h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge for services (facts about Dorma still only from your site and notes)' })));
+    h('label', { class: 'toggle' }, general, h('span', { text: 'Use general industry knowledge for services (facts about the company still only from your site and notes)' })));
   box.id = LENGTHS_ID;
   return box;
 }

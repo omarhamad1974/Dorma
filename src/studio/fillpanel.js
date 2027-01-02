@@ -109,7 +109,7 @@ export function openFill(what, host, redraw){
       h("div", { class: "fm-opts" },
         tick("english", "Write the missing English", "Empty English boxes are written new; a box with only Arabic gets English from it."),
         tick("arabic", "Fill the missing Arabic from the English", opt.arabic || arabicOn() ? "Also for the English written now." : "The site is English only (Pages and content → Site basics).", !arabicOn()),
-        tick("general", "Use general industry knowledge", "Explain printing, materials or marketing in general terms. Dorma facts still only come from your site."),
+        tick("general", "Use general industry knowledge", "Explain printing, materials or marketing in general terms. Facts about the company still only come from your site."),
         tick("optional", "Also fill boxes that can stay empty", "Small lines above titles, labels, captions, bullet lists and button words. They are listed either way, just not ticked."),
         tick("hidden", "Include hidden sections and cards"),
         tick("remember", "Remember this style as my default")),
@@ -156,7 +156,7 @@ export function openFill(what, host, redraw){
     const notes = [];
     if (facts.length) notes.push(h("details", { class: "pw-list" }, h("summary", { text: facts.length + (facts.length === 1 ? " box needs" : " boxes need") + " real facts from you, so the AI leaves " + (facts.length === 1 ? "it" : "them") + " empty" }),
       h("ul", {}, ...facts.map(b => h("li", {}, h("span", { class: "pw-where", text: b.where + " › " + b.label })))),
-      h("p", { class: "hint", text: "Numbers, names, quotes, prices, codes and links only Dorma knows." })));
+      h("p", { class: "hint", text: "Numbers, names, quotes, prices, codes and links only you know." })));
     if (hiddenLeft) notes.push(h("p", { class: "hint", text: hiddenLeft + (hiddenLeft === 1 ? " box is" : " boxes are") + " in hidden sections or cards and left alone. Go back to include them." }));
     if (linked) notes.push(h("p", { class: "hint", text: linked + (linked === 1 ? " linked saved section is" : " linked saved sections are") + " shared with other pages and left alone. Fill " + (linked === 1 ? "it" : "them") + " under Saved sections." }));
     go.onclick = () => startRun();

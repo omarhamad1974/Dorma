@@ -49,7 +49,7 @@ export const SAMPLE_SERVICES = () => [
    No invented clients, numbers or results: samples say what goes where. Icons are ids from Design → Text and icons → Icons (missing ones just don't show). */
 const W = T2("Write the answer here.", "اكتب الإجابة هنا.");
 /** The placeholder for a fact only Dorma can give (case studies, pricing). */
-const TBS = T2("[To be supplied by Dorma]", "[تُضاف من قِبل دورما]");
+const TBS = T2("[To be supplied]", "[تُضاف لاحقاً]");
 const LINE = T2("One or two lines about it.", "سطر أو سطران عنه.");
 const QUOTE_BTN = (en = "Request a quote", ar = "اطلب عرض سعر") => ({ label: T2(en, ar), action: A("modal", "md-quote") });
 /* Points on the ready booth (places on the model: modelplaces.js) */
@@ -315,7 +315,7 @@ export const TEMPLATES = [
      no client, result, number or price is made up. ---- */
   { id: "case-overview", group: "text", type: "imageText", label: "Case study: the project at a glance", hint: "A picture of the finished work beside the project name and its facts: client, sector, services, year. Fill in only what you may share.",
     make: () => ({ fresh: "layer", eyebrow: T2("Case study", "دراسة حالة"), title: T2("The project at a glance", "المشروع في لمحة"),
-      text: T2("Two or three lines: who the client is and what they asked for. [To be supplied by Dorma]", "سطران أو ثلاثة: من هو العميل وماذا طلب. [تُضاف من قِبل دورما]"),
+      text: T2("Two or three lines: who the client is and what they asked for. [To be supplied]", "سطران أو ثلاثة: من هو العميل وماذا طلب. [تُضاف لاحقاً]"),
       bullets: [["Client", "العميل"], ["Sector", "القطاع"], ["Services", "الخدمات"], ["Year", "السنة"]].map(([en, ar]) => T2(en + ": " + TBS.en, ar + ": " + TBS.ar)),
       side: "left", split: "50", ratio: "4/3" }) },
   { id: "case-story", group: "cards", type: "features", label: "Case study: challenge, approach, outcome", hint: "The story in three short parts. Write only what really happened, and leave out anything the client hasn't approved.",
@@ -328,7 +328,7 @@ export const TEMPLATES = [
       body: T2("## What we delivered\n\n- " + TBS.en + "\n- " + TBS.en + "\n\n## What changed for the client\n\n" + TBS.en + " Only real, approved results: no estimates.",
         "## ما سلّمناه\n\n- " + TBS.ar + "\n- " + TBS.ar + "\n\n## ما الذي تغيّر لدى العميل\n\n" + TBS.ar + " نتائج حقيقية ومعتمدة فقط، دون تقديرات.") }) },
   { id: "case-quote", group: "people", type: "quotes", label: "Case study: the client's words", hint: "One quote from the client, in their own words and with their permission. Hide it if you don't have one.",
-    make: () => ({ fresh: "voice", eyebrow: T2("In the client's words", "بكلمات العميل"), items: [{ quote: T2("The client's own words, with their permission. [To be supplied by Dorma]", "كلمات العميل كما قالها وبإذنه. [تُضاف من قِبل دورما]"), name: T2("Name [To be supplied by Dorma]", "الاسم [تُضاف من قِبل دورما]"), role: T2("Company", "الشركة") }] }) },
+    make: () => ({ fresh: "voice", eyebrow: T2("In the client's words", "بكلمات العميل"), items: [{ quote: T2("The client's own words, with their permission. [To be supplied]", "كلمات العميل كما قالها وبإذنه. [تُضاف لاحقاً]"), name: T2("Name [To be supplied]", "الاسم [تُضاف لاحقاً]"), role: T2("Company", "الشركة") }] }) },
   { id: "cta-similar", group: "action", type: "cta", label: "Planning something similar? (quote button)", hint: "Ends a case study: a short line and a Request a quote button.",
     make: () => ({ fresh: "line", title: T2("Planning something similar?", "تخطّط لمشروع مشابه؟"), text: T2("Tell us about it and we'll reply with a quote.", "أخبرنا عنه وسنرسل لك عرض سعر."), button: QUOTE_BTN(), size: "l", style: "solid", align: "center", in: "rise" }) },
   { id: "pricing-included", group: "offers", type: "features", label: "Pricing: what every package includes", hint: "Short items with an icon: what comes with every package. Write only what Dorma really includes; delete the rest.",
@@ -407,7 +407,7 @@ TEMPLATES.push(
 TEMPLATES.push({ id: "hero-walk", group: "intro", type: "heroCarousel", short: "Walk through a hall", label: "Hero carousel: walk through a hall of your pictures", hint: "Every picture hangs as a large print in one long 3D hall, and visitors walk from one to the next. A coloured gate opens each new slide. It fills itself from your services tree.",
   make: () => ({ ...OBJECT_CAROUSEL(), change: "walk", hallGates: true, hallDots: true, hallMirror: true, timing: { change: 2.2 } }) });
 /* Parts for the ready-made runs, pop-ups and page starters below (service at a glance, materials, project story, campaign,
-   trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied by Dorma]". */
+   trust band, seasonal offer). Facts only Dorma can give stay as "[To be supplied]". */
 const TBS_EN = TBS.en, TBS_AR = TBS.ar;
 TEMPLATES.push(
   { id: "site-search", group: "news", type: "siteSearch", label: "Search box (articles, services, pages)", hint: "A search field over your articles, services and pages. Visitors find things in English or Arabic, even with a small typo. Before they type it shows the latest articles.",
@@ -699,8 +699,24 @@ const PRINT_3D = [
 function tpl(id) { return TEMPLATES.find((t) => t.id === id) || PRINT_3D.find((t) => t.id === id); }
 /* they stand before the flat ones of the same kind */
 [["print-forms", /^print-3d/], ["paper-sizes", /-sizes-3d$/], ["paper-types", /paper-types-3d|^finishes|^large/]].forEach(([id, r]) => TEMPLATES.splice(TEMPLATES.findIndex((t) => t.id === id), 0, ...PRINT_3D.filter((t) => r.test(t.id))));
+/* Near-copies (Omar 2 Jan 2027): each is another ready section with one choice or its sample words changed, so no list offers it.
+   hidden id → the one to use instead, which the search also finds by the hidden one's name. They still work by id (older
+   pages, page plans, starters and site kits), and taking a line out here brings one back. */
+export const NEAR_COPIES = {
+  "print-3d-booklet": "print-3d", "print-3d-brochure": "print-3d", "print-3d-cards": "print-3d", "print-3d-folder": "print-3d", "print-3d-stickers": "print-3d", "print-3d-poster": "print-3d", "print-3d-large": "print-3d",
+  "print-opening": "print-part", "cmyk-opening": "cmyk-part", "bind-glued": "bind-stapled", "slides-film": "slides-services", "slides-posters": "slides-services", "slides-magazine": "slides-services",
+  "faq-agency": "faq", "faq-pricing": "faq", "steps-cards": "steps", "pricing-how": "steps", "project-steps": "steps-agency", "stats-since": "stats", "giant-numbers": "stats",
+  "cta-call": "cta", "cta-similar": "cta", "cta-whatsapp-offer": "cta-whatsapp", "cards-filter": "cards-3", "pricing-included": "features",
+  "case-overview": "image-left", "case-story": "features", "case-gallery": "gallery-masonry", "case-results": "article", "case-quote": "quotes",
+  "tabs-pills": "tabs-cards", "tabs-side": "tabs-cards", "logo-strip": "logo-wall", "dots-logo": "dots-word", "video-dots-word": "video-dots", "screens-side": "screens-three", "reveal-press": "reveal-services",
+  "model-gallery-list": "model-gallery", "model-gallery-agency": "model-gallery", "model-hero-agency": "model-hero", "turn-agency": "turn-models", "turn-mug": "turn-box", "type-video": "type-fill",
+  "fl-poster-since": "fl-poster-overlap", "specs-cards": "specs-rows", "image-right": "image-left",
+};
+TEMPLATES.forEach((t) => { if (NEAR_COPIES[t.id]) t.folded = true; });
 /** The templates the studio's lists offer. */
 export const shownTemplates = () => TEMPLATES.filter((t) => !t.folded);
+/** Names of the hidden near-copies a template stands in for: search words. */
+export const alsoNamed = (id) => TEMPLATES.filter((t) => NEAR_COPIES[t.id] === id).map((t) => t.label).join(" ");
 export const templateById = (id) => TEMPLATES.find((t) => t.id === id) || null;
 /* ---------- ready-made modals: a whole pop-up (modal with sections) in one go ----------
    parts: template ids, in order. Shown in the ＋ gallery when making a new modal (Ready-made modals). */
@@ -839,7 +855,7 @@ export const PAGE_STARTERS = [
   { id: "campaignbold", label: "Campaign page, bold (a big opening, sunburst offer, tall posters, colour stairs, brief form)", hero: frameHero, parts: ["offer-band", "cards-overlay", "steps-cards", "brief-campaign"] },
   { id: "casestudy", label: "Case study page (hero, project at a glance, the story, steps, photos, what was delivered, client's words, call to action)",
     parts: ["case-overview", "case-story", "steps-agency", "case-gallery", "case-results", "case-quote", "cta-similar"],
-    hero: () => ({ eyebrow: T2("Case study", "دراسة حالة"), title: T2("Project name", "اسم المشروع"), lede: T2("One line about the project. [To be supplied by Dorma]", "سطر واحد عن المشروع. [تُضاف من قِبل دورما]") }) },
+    hero: () => ({ eyebrow: T2("Case study", "دراسة حالة"), title: T2("Project name", "اسم المشروع"), lede: T2("One line about the project. [To be supplied]", "سطر واحد عن المشروع. [تُضاف لاحقاً]") }) },
   { id: "pricing", label: "Pricing or packages page (hero, packages, what's included, how we price, questions, ways to reach us)",
     parts: ["packages-3", "pricing-included", "pricing-how", "faq-pricing", "cta-three"],
     hero: () => ({ eyebrow: T2("Pricing", "الأسعار"), title: T2("Packages and prices", "الباقات والأسعار"), lede: T2("Choose a package or ask for a quote made for your job.", "اختر باقة أو اطلب عرض سعر مخصّصاً لعملك.") }) },
@@ -881,6 +897,11 @@ export const PAGE_STARTERS = [
   { id: "soonpage", label: "Coming soon page (poster, WhatsApp)", noHero: true, parts: ["fl-poster-overlap", "cta-whatsapp"] },
   { id: "eventpage2", label: "Exhibition or event landing (poster, planner, numbers, brief form)", noHero: true, parts: ["fl-poster-ring", "planner-tiles", "stats-since", "brief-campaign"] }
 ];
+/* Starters no list offers: nine that repeat a newer page (the complete pages and Ready pages on top of New page), and the site
+   style pages, which have their own button there ("One of seven site styles"). All still work by id. */
+const OLD_STARTERS = new Set(["about", "contactpage", "faqpage", "teampage", "thankspage", "portfolio", "casestudy", "projectpage", "soonpage"]);
+/** The page starters the studio's lists offer. */
+export const shownStarters = () => PAGE_STARTERS.filter((p) => !p.theme && !OLD_STARTERS.has(p.id));
 /** The words a page starter puts in its hero (eyebrow, title, line), or {} to keep the plain hero. */
 export function starterHero(id) { const st = PAGE_STARTERS.find((x) => x.id === id); return st && st.hero ? st.hero() : {}; }
 /** The sections of a page starter, after its hero. "@quote" is the quote request form. */

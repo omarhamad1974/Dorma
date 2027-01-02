@@ -163,7 +163,7 @@ function partRow(D, c, part, two) {
     ['en', 'ar'].forEach((l) => { if (got[l] && boxes[l]) { boxes[l].el.value = got[l]; set(l, got[l]); boxes[l].upd(); } });
     state();
     const noteIn = h('input', { type: 'text', class: 'lc-note', placeholder: 'What to change (optional): shorter, warmer, mention finishes…', 'aria-label': 'What to change next time' });
-    aiLine.replaceChildren(h('span', { class: 'ai-note', text: (got.gap ? 'Written. Fill in the [To be supplied by Dorma] part yourself.' : 'Written by AI. Check it, then edit it if you like.') + (got.why ? ' ' + got.why : '') }),
+    aiLine.replaceChildren(h('span', { class: 'ai-note', text: (got.gap ? 'Written. Fill in the [To be supplied] part yourself.' : 'Written by AI. Check it, then edit it if you like.') + (got.why ? ' ' + got.why : '') }),
       h('div', { class: 'lc-ai-acts' }, noteIn,
         h('button', { class: 'btn sm', type: 'button', text: 'Again', title: 'Writes this text again, with your note', onclick: () => runAi(noteIn.value.trim() || 'Write it differently.') }),
         h('button', { class: 'btn sm', type: 'button', text: 'Undo', title: 'Puts this text back as it was', onclick: () => {
