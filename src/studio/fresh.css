@@ -394,3 +394,5 @@
 [dir=rtl] .fr.fr-read :is(.h2,.prose h2,.prose blockquote){letter-spacing:0;line-height:1.35}
 @media (max-width:760px){.fr.fr-desk .qf-wrap{padding:12px}.fr.fr-desk .qf-wrap>.txt{padding:20px 12px}}
 @media (max-width:640px){.fr.fr-ideas .pn-tile.fr-c:not(:has(.pn-ic,.ph)),.fr.fr-next .rl-card.fr-c:not(:has(.ph)){min-height:132px}.fr.fr-ideas .pn-tile.fr-c{min-height:170px}}
+/* Tall posters: words sit on a picture, so a shade that grows downwards keeps them readable on a light photo */
+.fr.fr-posters .bk-card.has-pic .bk-cb{background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,.6) 55%,transparent);padding-top:clamp(56px,7vw,110px)}

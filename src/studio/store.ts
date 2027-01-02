@@ -828,6 +828,11 @@ export async function updateSystem(change: (draft: Config) => Config): Promise<s
   }
   return 'Dorma X is being edited now. Try again in a moment.';
 }
+/** A site's draft and live settings, for Download a copy. */
+export async function readSite(id: string): Promise<{ draft: Config; live: Config | null } | null> {
+  if (Store.mode !== 'db') { const r = localSites()[id]; return r ? clone({ draft: r.draft, live: r.live || null }) : null; }
+  const { data, error } = await db().from('sites').select('draft, live').eq('id', id).maybeSingle(); return error || !data ? null : (data as { draft: Config; live: Config | null });
+}
 /** The settings of Dorma X, to read. */
 export async function readSystem(): Promise<Config | null> {
   if (Store.mode !== 'db') { const r = localSites()[SYSTEM_ID]; return r ? (r.draft as Config) : null; }
@@ -836,7 +841,7 @@ export async function readSystem(): Promise<Config | null> {
 /** Dorma X as another site reads it (fromsystem.js). src null and no error = it is not set up yet. */
 export const SysLib = { src: null as Config | null, at: 0, error: '' };
 export async function loadSystem(force = false): Promise<Config | null> {
-  if (!Store.siteId || isSystem(Store.siteId)) return null;
+  if (isSystem(Store.siteId)) return null;
   if (!force && SysLib.at && Date.now() - SysLib.at < 60000) return SysLib.src;
   try {
     if (Store.mode === 'db') { const { data, error } = await db().from('sites').select('draft').eq('id', SYSTEM_ID).maybeSingle(); if (error) throw error; SysLib.src = data ? (data.draft as Config) : null; }
