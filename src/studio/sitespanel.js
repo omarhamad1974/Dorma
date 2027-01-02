@@ -11,7 +11,7 @@ import { filesChoice } from './sharedlibpanel';
 import './sites.css';
 import { h, esc, clone, mediaNode } from './core';
 import { Store, SystemSite, media, ownsMediaPath, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
-import { card, toast, goToSlot, libBrowser, IC } from './admin';
+import { Admin, card, toast, touch, goToSlot, libBrowser, openPanel, updateTop, IC } from './admin';
 import { askConfirm } from './confirmdlg';
 import { catFamily } from './libcats';
 import {
@@ -20,9 +20,10 @@ import {
 } from './sitekits';
 import { SYSTEM_ID, SYSTEM_NAME, isSystem } from './dormax';
 import { dormaXCard } from './dormaxpanel';
-import { SysLib, loadSystem } from './store';
+import { SysLib, loadSystem, readSite, replaceDraft } from './store';
 import { downloadSite, fromFileCard, sheetChoice, systemChoice } from './newsitepanel';
 import { startWith } from './newsite';
+import { takeOver, takeOverWords } from './mainsite';
 import { rootUrl } from '../config';
 
 const when = (t) => { const d = Date.parse(t || ''); return isNaN(d) ? '' : new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
@@ -67,6 +68,17 @@ function colour(label, value, fallback, set) {
 }
 const check = (label, value, set) => { const c = h('input', { type: 'checkbox', checked: !!value, onchange: () => set(c.checked) }); return h('label', { class: 'toggle' }, c, label); };
 
+/* ---------- a site at the main address (mainsite.js) ---------- */
+async function makeMain(s) {
+  const r = await readSite(s.id); if (!r || !r.draft) { toast("Couldn't read the site. Check the connection."); return; }
+  const next = normalize(r.draft), w = takeOverWords(Store.draft, next);
+  askConfirm({ msg: 'Put "' + s.name + '" in the place of today’s main website? Goes from the draft: ' + w.goes.join(', ') + '. Comes in: ' + w.comes.join(', ') + ' and its design. Services it doesn’t show stay in the list, Hidden for now. The Library, clients, presentations, Social and the team board stay.'
+    + (w.comingSoon ? ' Your Coming soon page stays switched on, so visitors see it first.' : '') + ' Visitors see nothing of this until you press Publish, and the draft as it is now is saved in Backups and versions.',
+  yesLabel: 'Put it in the draft', noLabel: 'Keep today’s', yes: async () => {
+    const ok = await replaceDraft(takeOver(Store.draft, next), 'Before "' + s.name.slice(0, 50) + '" became the main website'); if (!ok) { toast("Couldn't do it. Nothing was changed."); return; }
+    Admin.sel = {}; touch({ theme: true }); updateTop(); toast('"' + s.name + '" is now the draft of the main website. Look at it with Preview, then Publish.'); openPanel('pages'); } });
+}
+
 /* ---------- the list of sites ---------- */
 function sitesCard(redraw) {
   const here = Store.siteId;
@@ -95,6 +107,7 @@ function sitesCard(redraw) {
         onclick: () => askConfirm({ msg: 'Go back to the version of "' + s.name + '" before its last Publish? The draft changes to it too.', yesLabel: 'Go back', noLabel: 'Keep', yes: async () => { if (await unpublishSite(s.id, true)) { await refresh(); redraw(); toast('Done. Visitors see the earlier version.'); if (s.id === here) location.reload(); } else toast("Couldn't do it. Check the connection."); } }) }) : null,
       Store.isOwner && s.hasLive ? h('button', { class: 'btn sm', type: 'button', text: 'Take off line', title: 'Visitors see "not published" until the next Publish',
         onclick: () => askConfirm({ msg: 'Take "' + s.name + '" off line? Visitors see "This website is not published yet" until you publish it again. The draft stays.', yesLabel: 'Take off line', noLabel: 'Keep it live', yes: async () => { if (await unpublishSite(s.id, false)) { await refresh(); redraw(); toast('The site is off line.'); } else toast("Couldn't do it. Check the connection."); } }) }) : null,
+      !here && (Store.isOwner || Store.mode === 'local') ? h('button', { class: 'btn sm', type: 'button', text: 'Make it the main website', title: 'Its pages and design take the place of Dorma’s, in the draft', onclick: () => makeMain(s) }) : null,
       Store.isOwner || Store.mode === 'local' ? h('button', { class: 'btn sm', type: 'button', text: 'Download a copy', title: 'The whole site as a file. New site from a file brings it back', onclick: () => downloadSite(s) }) : null,
       Store.isOwner && s.id !== here ? h('button', { class: 'btn sm danger', type: 'button', text: 'Delete',
         onclick: () => askConfirm({ msg: 'Delete the site "' + s.name + '" (' + s.id + ')? Its pages, draft and live copy are removed. Press Download a copy first if you may want it back.', yesLabel: 'Delete', yes: async () => { if (await deleteSite(s.id)) { await refresh(); redraw(); toast('Deleted.'); } else toast("Couldn't delete it."); } }) }) : null];
