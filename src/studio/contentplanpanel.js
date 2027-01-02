@@ -1,5 +1,5 @@
 /* ================= STUDIO › SOCIAL › CONTENT PLAN =================
-   Four views: Topics (review and approve, English beside Arabic), Bring in a file (the file for the AI, and its answers),
+   Five views: Articles (bloglinepanel.js), Topics (review and approve, English beside Arabic), Bring in a file (the file for the AI, and its answers),
    The mix (pillars against their share) and Divisions (voices, targets, pillars). Saves on its own (contentstore.ts),
    never in the site settings. Rules: contentplan.js; the file for the AI: contentbrief.js. */
 import './contentplan.css';
@@ -8,6 +8,7 @@ import { Store, allowed, listSites, scheduleSave, loadSocial, scheduleSocialSave
 import { sendTarget, sendKey, findPost, findEntry, postFromPiece } from './contentsend';
 import { Admin, toast, openPanel } from './admin';
 import { confirmed } from './confirmdlg';
+import { articlesView } from './bloglinepanel';
 import { ideaBox, resetIdeas, showPillars } from './contentideas';
 import { shownCategories, isServiceCat, topCategories, labelOf, levelMark } from './libcats';
 import { offCategories } from './serviceoff';
@@ -58,14 +59,20 @@ export function panelContentPlan(body) {
     el.textContent = '';
     if (Plan.where === 'local') el.append(h('p', { class: 'hint', text: 'This studio saves in this browser only: the plan stays here.' }));
     if (at) { el.append(topicView(at, draw), saveLine()); return; }
-    el.append(chips('View', [['topics', 'Topics'], ...(editable() ? [['bring', 'Bring in a file']] : []), ['mix', 'The mix'], ['divisions', own() ? 'Company and pillars' : 'Divisions']], V.view, (k) => { V.view = k; draw(); }), saveLine());
-    ({ topics: topicsView, bring: bringView, mix: mixView, divisions: divisionsView })[V.view](el, draw);
+    el.append(chips('View', [['topics', 'Topics'], ...(editable() ? [['articles', 'Articles'], ['bring', 'Bring in a file']] : []), ['mix', 'The mix'], ['divisions', own() ? 'Company and pillars' : 'Divisions']], V.view, (k) => { V.view = k; draw(); }), saveLine());
+    ({ articles: articlesHere, topics: topicsView, bring: bringView, mix: mixView, divisions: divisionsView })[V.view](el, draw);
   }
 }
 function saveLine() {
   const st = h('p', { class: 'cpl-say cpl-save', role: 'status' }); let was = false;
   const say = () => { if (was && !st.isConnected) { Plan.listeners = Plan.listeners.filter((f) => f !== say); return; } was = was || st.isConnected; st.classList.toggle('bad', Plan.status === 'error'); st.textContent = Plan.status === 'error' ? Plan.message : Plan.status === 'saving' ? 'Saving…' : ''; };
   Plan.listeners.push(say); say(); return st;
+}
+/* the articles that go to the website open now */
+function articlesHere(el, redraw) {
+  const d = Plan.setup.divisions.find((x) => (x.site || '') === (Store.siteId || ''));
+  if (!d) { el.append(h('p', { class: 'cpl-say', text: 'No division of this plan has this website.' })); return; }
+  articlesView(el, { div: d.id, avoid: avoid(), open: (t, div) => { V.open = t.id; V.openPieces.add(t.id + div + 'article'); redraw(); scrollTo(0, 0); } });
 }
 const divChips = (redraw) => (Plan.setup.divisions.length < 2 ? null : chips('Division', [['', 'All'], ...Plan.setup.divisions.map((d) => [d.id, d.short])], V.div, (k) => { V.div = k; if (V.pillar && k && (pillarOf(Plan.setup, V.pillar) || { division: {} }).division.id !== k) V.pillar = ''; V.shown = PAGE; redraw(); }));
 const pillarList = () => Plan.setup.divisions.filter((d) => !V.div || d.id === V.div).flatMap((d) => d.pillars.map((p) => [p.id, (V.div || own() ? '' : d.short + ': ') + (p.name.en || p.id)]));

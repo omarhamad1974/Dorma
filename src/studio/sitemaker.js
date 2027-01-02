@@ -14,6 +14,7 @@ import { blankSection } from './blocks';
 import { FACTS, factBlanks, parseFact } from './companyfacts';
 import { sheetBlanks, sheetOf } from './factsheet';
 import { applyPageTheme } from './pagethemes';
+import { addBlog } from './blogline';
 import { STYLES, styleOf } from './stylekit';
 import { modelForWords, serviceModel } from './modelsections';
 import { readyItem, readyModel } from './readymodels';
@@ -252,6 +253,7 @@ export function planPages(cfg, brief) {
     ...M.all.map((c) => ({ id: 'svc-' + c.id, title: tx(c.label), on: true, must: false, under: M.services.includes(c) ? '' : 'svc-' + c.parent, group: M.divs.length > 1 ? P((companyOf(cfg, c.id) || {}).label) : '', note: M.models.find((x) => x.c === c && OBJECTS[x.key]) ? 'Its own page, with an object to turn and points to tap.' : 'Its own page.' })),
     { id: 'work', title: UI.work, on: M.work.length >= WORK_MIN, must: false, off: M.work.length < WORK_MIN, note: M.work.length >= WORK_MIN ? M.work.length + ' pictures of real work.' : 'Left out until there are at least three pictures of real work.' },
     { id: 'about', title: UI.about, on: true, must: false, note: 'Opens with who you are and ends with how to reach you. Choose what comes between.', parts: aboutParts(M) },
+    { id: 'articles', title: T('Articles', 'مقالات'), on: false, must: false, note: 'A blog page, and the three latest on the home page. Tick it when articles are coming; the Content plan can add it later too.' },
     { id: 'start', title: UI.start, on: true, must: true, note: 'The project brief form, WhatsApp and call.' }];
 }
 /** Parts that were left out because there is nothing real to put in them yet. */
@@ -323,7 +325,10 @@ export function buildWebsite(cfg, brief, home, { pages = null, only = null, uid 
   const makePage = (p) => { const list = p.id === 'home' ? homeSections(M, home) : p.id.startsWith('svc-') ? servicePage(M, st, M.all.find((c) => 'svc-' + c.id === p.id)) : PAGES[p.id](M, st, p);
     const pg = { id: p.id, title: tx(p.title), nav: ['home', 'services', 'work', 'about'].includes(p.id), layout: 'cinematic', sections: list.filter(Boolean), ...(p.id.startsWith('svc-') ? { parent: p.under && on.has(p.under) ? p.under : 'services', category: p.id.slice(4) } : {}) };
     applyPageTheme(pg, st); pg.deco = { ...(pg.deco || {}), btnLook: 'solid' }; return pg; };
-  out.pages = plan.filter((p) => !only || only.includes(p.id)).map(makePage);
+  out.pages = plan.filter((p) => p.id !== 'articles' && (!only || only.includes(p.id))).map(makePage);
+  /* the blog page, and the latest articles on Home (they show once there is one) */
+  const blogRow = !only && plan.find((p) => p.id === 'articles');
+  if (blogRow) { const made = addBlog(out, uid || undefined), pg = out.pages.find((p) => p.id === made.id); if (pg) { pg.title = tx(blogRow.title); pg.sections = [{ ...pg.sections[0], title: tx(blogRow.title) }, contact(M, st)]; applyPageTheme(pg, st); pg.deco = { ...(pg.deco || {}), btnLook: 'solid' }; } }
   /* its own services tree: the company, then its services straight under it */
   const asRoot = (c) => { const x = { ...clone(c), parent: undefined, kind: 'service', page: 'services' }; delete x.parent; return x; };
   const roots = M.divs.length ? M.divs.map((d) => asRoot(d.root)) : [asRoot(M.root)], root = roots[0], rootOf = (id) => (M.divs.length ? (companyOf(cfg, id) || root).id : root.id);

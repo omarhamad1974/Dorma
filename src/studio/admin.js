@@ -1,3 +1,4 @@
+import { addBlog, blogState } from './blogline';
 import { OPEN } from './openstate';
 import { styleKind, lookStyle } from './secstyle';
 import { factSheetCard } from './factsheetui';
@@ -3148,6 +3149,8 @@ function newsSetup(D){
     home.sections.splice(at,0,sec); touch(); toast("Added a news slider to "+plain(home.title)+(old?" in place of its news section (hidden, not deleted).":".")+" Settings: Pages → "+plain(home.title)+"."); openPanel("blog"); }}));
   else if (slider) box.append(h("span",{class:"hint",text:"Home has a news slider: Pages → "+plain(home.title)+" → Blog posts."}));
   if (list&&list[1].style!=="magazine") box.append(h("button",{class:"btn sm",type:"button",text:"Use the News page layout on "+plain(list[0].title),title:"The featured story with the latest beside it, then a row per category and the earlier posts.",onclick:()=>{ list[1].style="magazine"; list[1].limit=0; touch(); toast("The "+plain(list[0].title)+" page now uses the News page layout. Style can be changed back under Pages."); openPanel("blog"); }}));
+  const has=blogState(D); // a site without a page for its posts gets one in a press
+  if (!has.page) box.prepend(h("button",{class:"btn sm primary",type:"button",text:"Add a blog page",title:"An Articles page in the menu"+(has.home?"":", and the three latest on the home page"),onclick:()=>{ addBlog(D,()=>uid("s")); touch(); toast("Articles page added to the draft. Change it under Pages."); openPanel("blog"); }}));
   return box;
 }
 /* ---------- scheduling (schedule.js): "Show from" and "Hide after" ---------- */
