@@ -14,7 +14,7 @@ export const findEntry = (entries, t, p) => (entries || []).find((x) => x.source
 export function postFromPiece(cfg, t, p, { id, today }) {
   const site = cfg.site || {}, langs = site.languages, d = p.data;
   const both = (v) => txSet(txSet('', 'en', v.en, langs), 'ar', v.ar, langs);
-  return { id, slug: slugFor(d.title.en, (cfg.posts || []).map((x) => x.slug)), kind: 'article', title: both(d.title), date: today, category: '',
+  return { id, slug: slugFor(d.title.en, (cfg.posts || []).map((x) => x.slug)), kind: 'article', title: both(d.title), date: today, category: (t.services || []).find((s) => (cfg.categories || []).some((c) => c && c.id === s)) || '',
     tags: String(d.tags.en || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean), author: site.brand || '', cover: '',
     excerpt: both(d.summary), body: both(d.body), published: false, publishAt: '', hideAt: '', from: sendKey(t, p) };
 }

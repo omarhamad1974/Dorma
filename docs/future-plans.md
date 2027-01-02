@@ -33,8 +33,8 @@ Omar's rules for the build: phase by phase, merge each one when it is done and t
 | 4 | Two fresh sites, **Dorma Print & Production** and **Dorma Agency**, built from the fact sheets; each names the other as its trusted partner. The old Dorma website and `dorma-copy` go afterwards (Omar, 2 Jan) | Sites built and the studio can bring them in from files (New site from a file). Omar chose on 2 Jan: the new Print & Production site replaces Dorma, the copy is deleted. He brought both in and deleted the copy himself (seen 2 Jan 14:13 UTC). Waiting for him: look at them, then press **Make it the main website** next to Print & Production and Publish. The old Dorma row holds the Library files, clients, presentations, Social and the team board, so its pages are replaced, never the row deleted |
 | 8 | One plan for a whole website: a guided form in the studio, or the same questions as a file to fill in outside (.md or .json); either one builds a draft site | Done 2 Jan, moved ahead of 5 to 7 by Omar. `siteplan.js` |
 | 10 | Reference finder: a free AI proposes references per service or category with their sources, the admin picks; general knowledge on or off and a choice of AI (free, or Claude) on each step; the same for pillars, topics and articles | **Done** 2 Jan. The free AI names pages it knows and the studio opens each one; Wikipedia search; real web search goes through a file for Claude or ChatGPT, because Google's free search may not be used to collect links |
-| 5 | Content pillars per company | **Next, with 10** |
-| 6 | Blog pipeline: blog page and Home part in new sites, articles keep their service, approval in one go | |
+| 5 | Content pillars per company | **Done** 2 Jan. A plan for each site (`0038`); pillars from the free AI, a file, a ready set or another company's plan; topics from the free AI |
+| 6 | Blog pipeline: blog page and Home part in new sites, articles keep their service, approval in one go | **Next** |
 | 7 | One place for any .md file; marks on texts whose facts changed | |
 | 9 | Carousel lines, voiceover, music and video tools on every site | |
 

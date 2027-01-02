@@ -238,7 +238,7 @@ PANELS.push(["dish","Dish of the Day"]); GROUPS.push(["dish","Dish of the Day","
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
-const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","portfolio","clients","wishlists","pipeline","dish","social","contentPlan","campaigns","campaignResults","socialCarousel","socialCal","socialTemplates","socialVideo","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
+const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","portfolio","clients","wishlists","pipeline","dish","social","campaigns","campaignResults","socialCarousel","socialCal","socialTemplates","socialVideo","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
 /* Dorma X (dormax.js) is not a website: only the tabs of shared parts, nothing to publish or to view. */
 const inSystem=()=>isSystem(Store.siteId);
 const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(inSystem()&&!SYSTEM_TABS.has(k))&&!(Store.siteId&&DORMA_ONLY.has(k));

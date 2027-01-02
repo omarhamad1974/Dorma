@@ -101,7 +101,7 @@ describe('content plan: divisions and pillars', () => {
   });
   it('keeps what was saved, empty words included, and fills what is missing', () => {
     const s = cleanSetup({ rules: '', divisions: [{ id: 'agency', site: 'x', targets: { topics: 6 }, pillars: [{ id: 'ag-one', name: 'One', share: '40' }] }, { id: 'other' }] });
-    expect(s.rules).toBe(''); expect(s.divisions.map((d) => d.id)).toEqual(['print', 'agency']);
+    expect(s.rules).toBe(''); expect(s.divisions.map((d: any) => d.id)).toEqual(['print', 'agency']);
     expect(s.divisions[1]).toMatchObject({ site: 'x', targets: { topics: 6, articles: 1 } }); expect(s.divisions[1].pillars).toEqual([{ id: 'ag-one', name: { en: 'One', ar: '' }, share: 40, about: '', series: [], hidden: false }]);
     expect(cleanSetup(s)).toEqual(s);
   });

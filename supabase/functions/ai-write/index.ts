@@ -15,6 +15,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { MODELS, cleanRequest, geminiBody, readReply, cleanBatch, batchBody, readBatch, cleanFill, fillBody, readFill, cleanUrls } from './prompt.ts';
 import { readRefs, readOutline, checkPages } from './fetchref.ts';
+import { cleanPlan, planBody, readPlanIdeas } from './planideas.ts';
 import { cleanFindRefs, findRefsBody, readFindRefs, MAX_FIND } from './findrefs.ts';
 import { cleanGlossary, glossaryPrompt } from './glossary.ts';
 import { cleanCommand, commandBody, readCommand } from './command.ts';
@@ -105,17 +106,20 @@ Deno.serve(async (req) => {
   /* findRefs: reference pages for one service or folder, each one opened before it is shown (Service facts for AI → Find references); one use */
   const fnd = body?.action === 'findRefs' ? cleanFindRefs(body) : null;
   if (typeof fnd === 'string') return fail('bad_request', fnd);
-  const r = batch || cmd || fill || ref || svc || art || top || sld || dv || fnd ? null : cleanRequest(body);
+  /* planIdeas: content pillars for a company, or topics for one pillar, in both languages (Social → Content plan); one use */
+  const pln = body?.action === 'planIdeas' ? cleanPlan(body) : null;
+  if (typeof pln === 'string') return fail('bad_request', pln);
+  const r = batch || cmd || fill || ref || svc || art || top || sld || dv || fnd || pln ? null : cleanRequest(body);
   if (typeof r === 'string') return fail('bad_request', r);
 
   /* whose website this is: the site's own fact sheet, so every text is written as that company */
   const company = cleanCompany(body.company);
-  for (const x of [batch, cmd, fill, svc, art, top, sld, fnd, r]) if (x && typeof x === 'object') x.company = company;
+  for (const x of [batch, cmd, fill, svc, art, top, sld, fnd, pln, r]) if (x && typeof x === 'object') x.company = company;
 
   /* Content → AI glossary: approved names, words to avoid, closing lines and tone notes go into the rules */
-  if (body.glossary && (batch || fill || svc || art || sld || r)) {
-    const g = glossaryPrompt(cleanGlossary(body.glossary), batch || svc ? ['en', 'ar'] : sld ? (sld.arabic ? ['en', 'ar'] : ['en']) : fill ? ['en'] : art ? [art.lang] : r!.langs);
-    if (batch) batch.glossary = g; else if (fill) fill.glossary = g; else if (svc) svc.glossary = g; else if (art) art.glossary = g; else if (sld) sld.glossary = g; else r!.glossary = g;
+  if (body.glossary && (batch || fill || svc || art || sld || pln || r)) {
+    const g = glossaryPrompt(cleanGlossary(body.glossary), batch || svc || pln ? ['en', 'ar'] : sld ? (sld.arabic ? ['en', 'ar'] : ['en']) : fill ? ['en'] : art ? [art.lang] : r!.langs);
+    if (batch) batch.glossary = g; else if (fill) fill.glossary = g; else if (svc) svc.glossary = g; else if (art) art.glossary = g; else if (sld) sld.glossary = g; else if (pln) pln.glossary = g; else r!.glossary = g;
   }
 
   /* who is asking, and are they within the limits? (counts one use) */
@@ -145,8 +149,8 @@ Deno.serve(async (req) => {
   const choice = typeof body.model === 'string' && MODELS[body.model] ? body.model : 'flash';
   const geminiModels = Deno.env.get('GEMINI_MODEL') ? [Deno.env.get('GEMINI_MODEL')!, ...MODELS[choice]] : [...MODELS[choice]];
   /* articles and slide ideas ask for Flash; its free uses are counted apart from Flash-Lite's, so Lite is tried before the other services */
-  if ((art || top || sld || dv) && choice === 'flash') geminiModels.push(...MODELS.lite);
-  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : top ? topicsBody(top, model) : fnd ? findRefsBody(fnd, model) : sld ? slideIdeasBody(sld, model) : ref ? designRefBody(ref, model) : dv ? daVinciBody(dv, model) : geminiBody(r!, model);
+  if ((art || top || sld || dv || pln) && choice === 'flash') geminiModels.push(...MODELS.lite);
+  const gBody = (model: string) => batch ? batchBody(batch, model) : fill ? fillBody(fill, model) : cmd ? commandBody(cmd, model) : svc ? serviceBody(svc, model) : art ? articleBody(art, model) : top ? topicsBody(top, model) : fnd ? findRefsBody(fnd, model) : pln ? planBody(pln, model) : sld ? slideIdeasBody(sld, model) : ref ? designRefBody(ref, model) : dv ? daVinciBody(dv, model) : geminiBody(r!, model);
   const image = hasImage(gBody('x') as Parameters<typeof hasImage>[0]);
   const order = providerOrder(body.order, have, { image });
   if (!order.length) return fail('no_key', image
@@ -174,7 +178,7 @@ Deno.serve(async (req) => {
       const raw = await res.json().catch(() => null);
       const o = outcomeOf(res.status, raw);
       if (o === 'next_model') { why = 'error'; continue; }
-      if (o === 'busy' && p === 'gemini' && (art || top || sld || dv) && model !== models[models.length - 1]) { why = o; continue; }
+      if (o === 'busy' && p === 'gemini' && (art || top || sld || dv || pln) && model !== models[models.length - 1]) { why = o; continue; }
       if (o !== 'ok') { why = o; console.warn(`ai-write: ${p} ${model} → ${res.status} ${o}`); break; }
       const json = p === 'gemini' ? raw : fromChat(raw);
       const who = PROVIDER_NAME[p], via = viaLine(p, skipped), extra = { provider: p, providerName: who, model, via, used: t.used, limit: dayLimit };
@@ -212,6 +216,11 @@ Deno.serve(async (req) => {
         const got = readTopics(top, json);
         if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to suggest topics. Try another service or hint.`); why = 'empty'; break; }
         return reply({ ok: true, topics: got.topics, ...extra });
+      }
+      if (pln) {
+        const got = readPlanIdeas(pln, json);
+        if ('error' in got) { if (got.error === 'blocked') return fail('blocked', `${who} declined to suggest these. Try other words.`); why = 'empty'; break; }
+        return reply({ ok: true, ideas: got.ideas, ...extra });
       }
       if (fnd) {
         const got = readFindRefs(fnd, json);

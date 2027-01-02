@@ -427,6 +427,7 @@ button.dv-row.img-bg:hover,button.dv-row.img-bg:focus-visible{padding-inline-sta
 .btn:hover{border-color:rgba(238,241,246,.4)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#16100b;font-weight:600}
 .btn.primary:hover{filter:brightness(1.08)}
+.adm .btn.primary{color:var(--site-on-accent,#16100b)}
 .btn.danger{color:var(--bad)}
 .btn.sm{padding:6px 10px;font-size:.78rem}
 .btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}

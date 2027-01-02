@@ -68,13 +68,38 @@ export const startSetup = () => ({
   ]
 });
 
-/** The saved setup with every gap filled; nothing saved = the starting one. */
-export function cleanSetup(v) {
-  const start = startSetup(), s = isObj(v) ? v : {}, saved = Array.isArray(s.divisions) ? s.divisions.filter((d) => isObj(d) && d.id) : [];
+/** The setup another company starts with: one voice of its own, no pillars yet. Empty boxes follow its fact sheet (withSheet). */
+export function ownSetup(cfg, site) {
+  const c = (cfg && cfg.site) || {}, name = two(c.brand, 120), sh = (cfg && cfg.company && cfg.company.short) || {};
+  return { us: { en: str(sh.en, 50) || name.en || name.ar || site, ar: str(sh.ar, 50) || name.ar || name.en || site }, about: '', rules: '', flags: '',
+    divisions: [{ id: 'company', name: { en: name.en || name.ar || site, ar: name.ar }, short: str(sh.en, 50) || name.en || name.ar || site, site, root: '', readers: '', voice: '', may: '', never: '', flags: '', cta: '',
+      targets: { topics: 4, articles: 2, linkedin: 4, social: 4, carousels: 1, videos: 1, projects: 1 }, pillars: [] }] };
+}
+/** The setup with the company fact sheet in the boxes left empty (what the AI gets). */
+export function withSheet(setup, cfg) {
+  const c = (cfg && cfg.company) || {}, from = { readers: c.audience, voice: c.tone, never: c.never, cta: c.cta, may: (Array.isArray(c.facts) ? c.facts : []).join('; ') };
+  return !setup.us ? setup : { ...setup, divisions: setup.divisions.map((d) => ({ ...d, ...Object.fromEntries(Object.entries(from).filter(([k, x]) => !d[k] && x).map(([k, x]) => [k, str(x)])) })) };
+}
+/** Eight pillars any company can start from. */
+export const READY_PILLARS = [
+  P('p-work', 'How We Work', 'كيف نعمل', 15, 'What the company does and how it is done, step by step', 'Inside the Work; How It\'s Made'),
+  P('p-needs', 'Solutions to Client Needs', 'حلول لاحتياجات العملاء', 25, 'A real situation a client is in and how to solve it', 'From Need to Result; Client Situations'),
+  P('p-advice', 'Advice and Know-how', 'نصائح ومعرفة', 20, 'Comparisons, terms and checklists that help a buyer choose', 'Selection Guides; This or That; Terms Explained'),
+  P('p-projects', 'Projects and Results', 'المشروعات والنتائج', 15, 'Real finished work, only from facts the company supplies', 'Project Spotlight; Before and After'),
+  P('p-ideas', 'Ideas and Inspiration', 'أفكار وإلهام', 10, 'Ideas a client can use as they are', 'Idea of the Week'),
+  P('p-people', 'People and Values', 'الفريق والقيم', 5, 'The people behind the work and what they care about', 'Meet the Team'),
+  P('p-quality', 'Quality and Care', 'الجودة والعناية', 5, 'Checks, standards and what happens before delivery', 'Quality Checkpoints'),
+  P('p-occasions', 'Occasions and Opportunities', 'المناسبات والفرص', 5, 'Seasons, events and changes in the market to plan for', 'Plan Ahead')
+];
+
+/** The saved setup with every gap filled; nothing saved = the starting one. base = ownSetup() for a company other than Dorma's own plan.
+    @param {any} v @param {any} [base] @returns {any} */
+export function cleanSetup(v, base = null) {
+  const start = base || startSetup(), s = isObj(v) ? v : {}, saved = Array.isArray(s.divisions) ? s.divisions.filter((d) => isObj(d) && d.id) : [];
   const text = (o, k, d, max) => (typeof o[k] === 'string' ? o[k].slice(0, max || 4000) : d);
   return {
-    about: text(s, 'about', start.about, 30000), rules: text(s, 'rules', start.rules, 6000), flags: text(s, 'flags', start.flags),
-    divisions: start.divisions.map((d) => {
+    ...(base ? { us: base.us } : {}), about: text(s, 'about', start.about, 30000), rules: text(s, 'rules', start.rules, 6000), flags: text(s, 'flags', start.flags),
+    divisions: (base && saved.length ? saved.map((m) => ({ ...base.divisions[0], id: str(m.id, 40) })) : start.divisions).map((d) => {
       const m = saved.find((x) => x.id === d.id) || {}, t = isObj(m.targets) ? m.targets : {};
       return {
         id: d.id, name: isObj(m.name) ? two(m.name, 120) : d.name, short: text(m, 'short', d.short, 60) || d.short, site: text(m, 'site', d.site, 60), root: text(m, 'root', d.root, 60),
@@ -146,7 +171,7 @@ export function filterTopics(topics, { division = '', pillar = '', status = '', 
 }
 
 /* ---------- what to look at before approving ---------- */
-const GAP = /\[(?:Dorma to add|تضيفه دورما)[^\]]*\]/g;
+const GAP = /\[(?:[^\][:]{1,60} to add|تضيفه [^\][:]{1,60}|To be supplied|يضاف لاحقًا|يُستكمل لاحقًا)[^\]]*\]/g;
 const pairs = (p) => {
   const d = p.data;
   if (p.kind === 'article') return [['Title', d.title], ['Summary', d.summary], ['Text', d.body]];
@@ -174,12 +199,12 @@ export function pieceIssues(p, words = []) {
 }
 
 /* ---------- reading the .md files ---------- */
-const TOPIC_KEYS = { division: 'division', 'also for': 'also', pillar: 'pillar', series: 'series', services: 'services', service: 'services', 'title en': 'title.en', 'title ar': 'title.ar', 'brief en': 'brief.en', 'brief ar': 'brief.ar', audience: 'audience', industry: 'industry', 'client need': 'need', goal: 'goal', formats: 'formats', season: 'season', 'needs from dorma': 'needs', sources: 'sources' };
+const TOPIC_KEYS = { division: 'division', 'also for': 'also', pillar: 'pillar', series: 'series', services: 'services', service: 'services', 'title en': 'title.en', 'title ar': 'title.ar', 'brief en': 'brief.en', 'brief ar': 'brief.ar', audience: 'audience', industry: 'industry', 'client need': 'need', goal: 'goal', formats: 'formats', season: 'season', 'needs from dorma': 'needs', 'needs from the company': 'needs', sources: 'sources' };
 const ARTICLE_KEYS = { title: 'title', summary: 'summary', tags: 'tags', body: 'body' };
 const SLIDE_KEYS = { 'title en': 'title.en', 'title ar': 'title.ar', 'text en': 'text.en', 'text ar': 'text.ar', picture: 'picture' };
 const SCENE_KEYS = { seconds: 'secs', 'on screen en': 'screen.en', 'on screen ar': 'screen.ar', 'voice en': 'voice.en', 'voice ar': 'voice.ar', picture: 'picture' };
 const CTA_KEYS = { 'button en': 'button.en', 'button ar': 'button.ar', opens: 'opens' };
-const CHECK_KEYS = { 'facts dorma must confirm': 'facts', 'photos or videos needed': 'photos', 'sources used': 'sources' };
+const CHECK_KEYS = { 'facts dorma must confirm': 'facts', 'facts to confirm': 'facts', 'photos or videos needed': 'photos', 'sources used': 'sources' };
 const plainLine = (l) => l.replace(/\\([[\]#*_-])/g, '$1');
 /* one "Field: value" line; bold around the name and a list dash before it are forgiven */
 function fieldLine(line, keys) {
@@ -212,7 +237,7 @@ const langKey = (l) => (l === 'AR' ? 'ar' : 'en');
 export function parsePlanFile(md) {
   const lines = String(md || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n').map(plainLine).filter((l) => !/^\s*(```|~~~)/.test(l));
   const topics = [], contents = [], problems = []; let block = null;
-  if (lines.slice(0, 5).some((l) => /^#\s+Dorma content generator brief/i.test(l))) return { topics, contents, problems: ['This is the file for the AI, not its answer. Give it to the AI, then bring in what it writes.'] };
+  if (lines.slice(0, 5).some((l) => /^#\s+.*content generator brief/i.test(l))) return { topics, contents, problems: ['This is the file for the AI, not its answer. Give it to the AI, then bring in what it writes.'] };
   for (const l of lines) {
     const m = l.match(/^\s*#{1,6}\s*\**\s*(TOPIC|CONTENT)\s*:?\s*`?([A-Za-z0-9-]+)`?\s*\**\s*$/i);
     if (m) { block = { what: m[1].toUpperCase(), id: m[2].toLowerCase(), lines: [] }; (block.what === 'TOPIC' ? topics : contents).push(block); } else if (block) block.lines.push(l);
@@ -311,7 +336,7 @@ export function applyImport(topics, rows) {
 const one = (s) => String(s || '').replace(/\s*\n\s*/g, ' ');
 export function writeTopic(t) {
   return ['# TOPIC ' + t.id, 'Division: ' + t.division, 'Also for: ' + t.also.join(', '), 'Pillar: ' + t.pillar, 'Series: ' + t.series.join('; '), 'Services: ' + t.services.join(', '), 'Title EN: ' + one(t.title.en), 'Title AR: ' + one(t.title.ar), 'Brief EN: ' + one(t.brief.en), 'Brief AR: ' + one(t.brief.ar),
-    'Audience: ' + one(t.audience), 'Industry: ' + one(t.industry), 'Client need: ' + one(t.need), 'Goal: ' + one(t.goal), 'Formats: ' + t.formats.join(', '), 'Season: ' + one(t.season), 'Needs from Dorma: ' + one(t.needs), 'Sources: ' + one(t.sources)].map((l) => l.trimEnd()).join('\n');
+    'Audience: ' + one(t.audience), 'Industry: ' + one(t.industry), 'Client need: ' + one(t.need), 'Goal: ' + one(t.goal), 'Formats: ' + t.formats.join(', '), 'Season: ' + one(t.season), 'Needs from the company: ' + one(t.needs), 'Sources: ' + one(t.sources)].map((l) => l.trimEnd()).join('\n');
 }
 /** The content of one topic for one division, or '' when it has none. status '' = everything, 'approved' = only that. */
 export function writeContent(t, div, status = '') {
@@ -326,8 +351,56 @@ export function writeContent(t, div, status = '') {
   }
   const x = cleanExtra(t.extra[div]);
   end('[[CALL TO ACTION]]', 'Button EN: ' + one(x.button.en), 'Button AR: ' + one(x.button.ar), 'Opens: ' + x.opens);
-  end('[[CHECK]]', 'Facts Dorma must confirm: ' + one(x.facts), 'Photos or videos needed: ' + one(x.photos), 'Sources used: ' + one(x.sources));
+  end('[[CHECK]]', 'Facts to confirm: ' + one(x.facts), 'Photos or videos needed: ' + one(x.photos), 'Sources used: ' + one(x.sources));
   return o.join('\n');
 }
 /** Topics with everything written for them, as one file that can be brought in again. */
 export const exportPlan = (topics) => topics.flatMap((t) => [writeTopic(t), ...divsOf(t).map((d) => writeContent(t, d))]).filter(Boolean).join('\n\n') + '\n';
+
+/* ---------- pillars proposed by the free AI, a file or another company (Content plan → pillars) ---------- */
+const sameName = (a, b) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+/** Adds the chosen pillars to a division: an id for each, none twice by name. Shares are made to add up to 100 when it had none. Returns how many. */
+export function addPillars(setup, div, list) {
+  const d = divisionOf(setup, div), had = d.pillars.length; let n = 0;
+  list.forEach((x) => {
+    const name = two(x.name, 120); if (!name.en && !name.ar) return; if (d.pillars.some((p) => name.en && sameName(p.name.en, name.en))) return;
+    const base = 'p-' + (str(name.en, 40).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 3).join('-') || 'pillar'); let id = ID.test(x.id || '') && !pillarOf(setup, x.id) ? x.id : base;
+    for (let k = 2; pillarOf(setup, id); k++) id = base + '-' + k;
+    d.pillars.push({ id, name, share: whole(x.share, 0), about: str(x.about, 600), series: list_(x.series), hidden: false }); n++;
+  });
+  if (!had && n) { const s = spread(d.pillars.map((p) => p.share || 1), 100); d.pillars.forEach((p, i) => { p.share = s[i]; }); }
+  return n;
+}
+const list_ = (v) => list(v, 8);
+const PILLAR_KEYS = { 'name en': 'name.en', 'name ar': 'name.ar', share: 'share', about: 'about', series: 'series' };
+/** Reads "# PILLAR" blocks of an answer: [{ name, share, about, series }]. */
+export function parsePillars(md) {
+  const out = []; let at = null;
+  String(md || '').replace(/\r\n?/g, '\n').split('\n').map(plainLine).filter((l) => !/^\s*(```|~~~)/.test(l)).forEach((l) => { if (/^\s*#{1,6}\s*\**\s*PILLAR\b/i.test(l)) out.push(at = []); else if (/^\s*#{1,6}\s/.test(l)) at = null; else if (at) at.push(l); });
+  return out.map((b) => { const f = readFields(b, PILLAR_KEYS); return { name: two(f.name, 120), share: whole(parseInt(f.share, 10), 0), about: str(f.about, 600), series: cut(f.series, ';') }; }).filter((p) => p.name.en && !/^\(/.test(p.name.en));
+}
+/** One division of another company's plan as this company's own: its pillars, its own topics and their texts for it.
+    services = the ids this site has; others are left out.
+    @param {any} from @param {string} div @param {any} to @param {string[]|null} [services] @returns {{setup: any, topics: any[]}} */
+export function copyPlan(from, div, to, services = null) {
+  const d = divisionOf(from.setup, div), mine = to.divisions[0], C = (x) => JSON.parse(JSON.stringify(x));
+  const setup = { ...to, rules: to.rules || from.setup.rules, flags: to.flags || from.setup.flags, divisions: [{ ...C(d), id: d.id, name: mine.name, short: mine.short, site: mine.site, root: '' }] };
+  const topics = from.topics.filter((t) => t.division === div).map((t) => { const c = cleanTopic(C(t), t.id); return { ...c, also: [], services: services ? c.services.filter((x) => services.includes(x)) : c.services, pieces: c.pieces.filter((p) => p.div === div).map(({ sent, ...p }) => p), extra: c.extra[div] ? { [div]: c.extra[div] } : {} }; });
+  return { setup, topics };
+}
+
+/* ---------- asking the free AI (ai-write planIdeas) ---------- */
+/** services: [{ id, name, brief }]. what: 'pillars' or 'topics' (of pillar).
+    @param {any} cfg @param {any} setup @param {any[]} topics @param {string} div @param {string} what
+    @param {{pillar?: string, services?: any[], hint?: string, general?: boolean, glossary?: any, order?: any, model?: any}} [o] */
+export function planRequest(cfg, setup, topics, div, what, { pillar = '', services = [], hint = '', general = true, glossary = null, order, model } = {}) {
+  const d = divisionOf(withSheet(setup, cfg), div), p = pillar ? d.pillars.find((x) => x.id === pillar) : null, ai = (cfg && cfg.ai) || {}, t1 = (t) => (isObj(t) ? t.en || t.ar || '' : str(t));
+  return { action: 'planIdeas', what, count: 6, hint, general, services, glossary, order, model, pillar: p ? { en: p.name.en, ar: p.name.ar, about: p.about, series: p.series } : {},
+    readers: d.readers, voice: d.voice, never: d.never, rules: setup.rules, brand: str(setup.about || ai.brand, 4000), avoid: [ai.avoid, d.flags, setup.flags].filter(Boolean).join(', '),
+    have: what === 'pillars' ? d.pillars.map((x) => x.name.en) : [...topics.filter((t) => t.division === div).map(topicTitle), ...((cfg && cfg.posts) || []).filter(Boolean).map((x) => t1(x.title))].filter(Boolean).slice(-150) };
+}
+/** The ticked topic ideas as new topics of a pillar, numbered on from the last one. */
+export function topicsFromIdeas(topics, div, pillar, ideas) {
+  const all = topics.slice();
+  return ideas.map((x) => { const t = cleanTopic({ ...x, division: div, pillar, formats: ['article'], notes: '' }, nextId(all, pillar)); all.push(t); return t; });
+}
