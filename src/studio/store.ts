@@ -5,6 +5,7 @@
 import { filesFor } from './mediadivision';
 import { usedElsewhere } from './sharedlib';
 import { withCompany } from './factsheet';
+import { SYSTEM_ID, isSystem } from './dormax';
 import { FN_TIMEOUT_MS, STOPPED as AI_STOPPED, TIMED_OUT as AI_TIMED_OUT } from './aicall';
 import { jobPrice } from './printforms';
 import { cleanCosts } from './printcost';
@@ -318,6 +319,7 @@ const LOGKEY = 'dorma.pubLog';
 function readLog(): any[] { try { const v = JSON.parse(localStorage.getItem(LOGKEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 function writeLog(l: any[]) { try { localStorage.setItem(LOGKEY, JSON.stringify(l)); } catch { /* storage blocked */ } }
 export async function publishDraft(): Promise<boolean> {
+  if (isSystem(Store.siteId)) return false; // Dorma X is not a website: nothing of it is ever live (dormax.js; the database refuses too)
   const t0 = Date.now(), t00 = Store.pubStart && t0 - Store.pubStart < 120000 ? Store.pubStart : t0; Store.pubStart = 0;
   await saveDraft(); const t1 = Date.now();
   if (Store.status === 'error') return false;
@@ -549,7 +551,7 @@ export async function markRequestDone(id: number): Promise<boolean> {
   return !error;
 }
 
-export const draftDiffers = (): boolean => !same(withoutTest(Store.draft), withoutTest(Store.live)); // the Test page is nothing to publish
+export const draftDiffers = (): boolean => !isSystem(Store.siteId) && !same(withoutTest(Store.draft), withoutTest(Store.live)); // the Test page is nothing to publish
 
 /* ---------- published versions and backups (studio → Site care → Backups and versions) ----------
    site_versions holds every publish, hand-saved snapshots and the automatic "before restore / import" copies
@@ -783,7 +785,13 @@ async function publishSite(): Promise<void> {
   if (Store.siteInfo) { Store.siteInfo.hasPrev = !!Store.siteInfo.published_at || Store.siteInfo.hasPrev; Store.siteInfo.published_at = new Date().toISOString(); }
 }
 /** Every extra site, newest first. */
+/** The websites. Dorma X is in the same table but is not one of them: it is kept in SystemSite (null = not set up). */
+export const SystemSite = { row: null as SiteRow | null };
 export async function listSites(): Promise<SiteRow[]> {
+  const all = await allSites(); SystemSite.row = all.find((s) => isSystem(s.id)) || null;
+  return all.filter((s) => !isSystem(s.id));
+}
+async function allSites(): Promise<SiteRow[]> {
   if (Store.mode === 'db') {
     const { data, error } = await db().from('sites').select('id, name, kind, kit, published_at, created_at, updated_at, draft, live, prev_live').order('created_at', { ascending: false });
     if (error) { sitesWhere = 'missing'; return []; }
@@ -807,6 +815,23 @@ export async function createSite(id: string, name: string, kind: string, kit: st
   const all = localSites(); if (all[id]) return 'There is already a site with the address "' + id + '". Pick another.';
   all[id] = { name, kind, kit, draft, live: null, prev: null, published_at: null, created_at: new Date().toISOString() }; LS.set(SITES_KEY, all);
   return null;
+}
+/** Reads Dorma X, lets `change` add to it and saves, only if nobody changed it in between. Returns an error message or null. */
+export async function updateSystem(change: (draft: Config) => Config): Promise<string | null> {
+  if (Store.mode !== 'db') { const all = localSites(), r = all[SYSTEM_ID]; if (!r) return 'Dorma X is not set up yet.'; r.draft = change(r.draft as Config); LS.set(SITES_KEY, all); return null; }
+  for (let turn = 0; turn < 3; turn++) {
+    const { data, error } = await db().from('sites').select('draft, rev').eq('id', SYSTEM_ID).maybeSingle();
+    if (error || !data) return 'Dorma X could not be read. Nothing was changed.';
+    const saved = await db().from('sites').update({ draft: change(data.draft as Config) }).eq('id', SYSTEM_ID).eq('rev', data.rev).select('rev');
+    if (saved.error) return 'Not saved. Your role may not change Dorma X.';
+    if (saved.data && saved.data.length) return null;
+  }
+  return 'Dorma X is being edited now. Try again in a moment.';
+}
+/** The settings of Dorma X, to read. */
+export async function readSystem(): Promise<Config | null> {
+  if (Store.mode !== 'db') { const r = localSites()[SYSTEM_ID]; return r ? (r.draft as Config) : null; }
+  const { data } = await db().from('sites').select('draft').eq('id', SYSTEM_ID).maybeSingle(); return data ? (data.draft as Config) : null;
 }
 export async function renameSite(id: string, name: string): Promise<boolean> {
   if (Store.mode === 'db') { const { error } = await db().from('sites').update({ name }).eq('id', id); return !error; }

@@ -10,7 +10,7 @@ import { markShared } from './sharedlib';
 import { filesChoice } from './sharedlibpanel';
 import './sites.css';
 import { h, esc, clone, mediaNode } from './core';
-import { Store, media, ownsMediaPath, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
+import { Store, SystemSite, media, ownsMediaPath, normalize, listSites, createSite, renameSite, deleteSite, unpublishSite, listKits, kitConfig, saveKit, deleteKit, sitesWhere } from './store';
 import { card, toast, goToSlot, libBrowser, IC } from './admin';
 import { askConfirm } from './confirmdlg';
 import { catFamily } from './libcats';
@@ -18,6 +18,8 @@ import {
   BUILTIN_KITS, SITE_TYPES, typeName, kitById, kitSlots, kitPages, siteIdFrom, siteIdOk, siteAddress, guessSlots, categoryCount,
   buildFromKit, buildFromCopy, kitFromSite, placeholderGroups, sizeKB, siteOwnUrl, builtSite,
 } from './sitekits';
+import { SYSTEM_ID, SYSTEM_NAME, isSystem } from './dormax';
+import { dormaXCard } from './dormaxpanel';
 import { rootUrl } from '../config';
 
 const when = (t) => { const d = Date.parse(t || ''); return isNaN(d) ? '' : new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
@@ -96,9 +98,9 @@ function sitesCard(redraw) {
   });
   const note = sitesWhere === 'missing' ? h('p', { class: 'role-note', html: IC.eye + '<span>Extra sites need a database step that is added automatically when this update is merged. Until then this list stays empty.</span>' })
     : Store.mode === 'local' ? h('p', { class: 'hint', text: 'Offline studio: new sites are kept in this browser only.' }) : null;
-  return card('Your sites', h('p', { class: 'adm-intro', text: 'Every site here uses this studio and the same free database. Each has its own pages, colours, Library list and Publish, and its own address: ' + shortUrl(siteOwnUrl(rootUrl(), 'name')) + ', made a few minutes after its first Publish. For a domain of its own (www.client.com), use Client hosting and pick the site there.' }),
+  return card('Your websites', h('p', { class: 'adm-intro', text: 'Every site here uses this studio and the same free database. Each has its own pages, colours, Library list and Publish, and its own address: ' + shortUrl(siteOwnUrl(rootUrl(), 'name')) + ', made a few minutes after its first Publish. For a domain of its own (www.client.com), use Client hosting and pick the site there.' }),
     note, list,
-    Store.isOwner || Store.mode === 'local' ? h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New site', onclick: () => { SP.wiz = blankWizard(); redraw(); } }) : h('p', { class: 'hint', text: 'Only the owner can make new sites.' }));
+    isSystem(here) ? null : Store.isOwner || Store.mode === 'local' ? h('button', { class: 'btn primary', type: 'button', html: IC.plus + 'New site', onclick: () => { SP.wiz = blankWizard(); redraw(); } }) : h('p', { class: 'hint', text: 'Only the owner can make new sites.' }));
 }
 
 /* ---------- placeholder words left on this site ---------- */
@@ -272,8 +274,9 @@ export function panelSites(body) {
   const redraw = () => { const y = scrollY; body.textContent = ''; draw(); requestAnimationFrame(() => scrollTo(0, y)); };
   const draw = () => {
     if (SP.wiz) { body.append(wizard(redraw)); return; }
-    const ph = placeholdersCard(); if (ph) body.append(ph);
-    body.append(sitesCard(redraw), kitsCard(redraw));
+    body.append(dormaXCard(async (again) => { if (again) { await refresh(); switcherSites = null; } redraw(); }));
+    const ph = isSystem(Store.siteId) ? null : placeholdersCard(); if (ph) body.append(ph);
+    body.append(sitesCard(redraw)); if (!isSystem(Store.siteId)) body.append(kitsCard(redraw));
   };
   if (SP.sites == null) { body.append(h('p', { class: 'hint', text: 'Loading your sites…' })); void refresh().then(() => { body.textContent = ''; draw(); }); return; }
   draw();
@@ -290,10 +293,11 @@ export function siteSwitcher(openSites) {
     const s = h('select', { 'aria-label': 'Site you are editing', title: 'Site you are editing', onchange: () => {
       const v = s.value; if (v === '__new') { s.value = cur; openSites(true); return; } if (v === '__all') { s.value = cur; openSites(false); return; }
       if (v !== cur) location.href = studioUrl(v); } },
+      SystemSite.row || isSystem(cur) ? h('option', { value: SYSTEM_ID, text: SYSTEM_NAME + ' (shared parts)', selected: isSystem(cur) }) : null,
       h('option', { value: '', text: 'Dorma', selected: !cur }),
-      ...(switcherSites || (cur ? [{ id: cur, name: curName }] : [])).map((x) => h('option', { value: x.id, text: x.name || x.id, selected: x.id === cur })),
+      ...(switcherSites || (cur && !isSystem(cur) ? [{ id: cur, name: curName }] : [])).map((x) => h('option', { value: x.id, text: x.name || x.id, selected: x.id === cur })),
       h('option', { value: '__all', text: 'All sites and kits…' }),
-      Store.isOwner || Store.mode === 'local' ? h('option', { value: '__new', text: '＋ New site…' }) : null);
+      (Store.isOwner || Store.mode === 'local') && !isSystem(cur) ? h('option', { value: '__new', text: '＋ New site…' }) : null);
     wrap.append(h('span', { class: 'mono', text: 'Site' }), s);
     wrap.classList.toggle('other', !!cur);
   };

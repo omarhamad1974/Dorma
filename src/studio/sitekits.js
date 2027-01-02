@@ -54,7 +54,7 @@ export function siteIdFrom(name, taken = []) {
   while (taken.includes(id)) id = base + '-' + n++;
   return id;
 }
-export const siteIdOk = (id) => /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(String(id || '')) && !['dorma', 'live', 'draft', 'admin'].includes(id);
+export const siteIdOk = (id) => /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(String(id || '')) && !['dorma', 'dorma-x', 'live', 'draft', 'admin'].includes(id); // dorma-x is the shared system (dormax.js)
 /** A site's own address on GitHub Pages: <Dorma address>/site/<id>/ (built by scripts/sites.mjs after its first Publish). */
 export function siteOwnUrl(root, id) { return String(root || '').replace(/\/?$/, '/') + 'site/' + id + '/'; }
 /** The built index.html with the site named in it, so the copy at site/<id>/ opens that site (config.ts siteParam). */

@@ -20,6 +20,7 @@ import { hiddenBy, insteadNow, isSpot } from './spotlight';
 import { spotCard, spotPics, spotTiles, spotWord } from './spotpanel'; // Spotlight pages: a temporary page instead of the site or before it
 import { Store, Social, loadSocial, scheduleSocialSave, Badges, loadBadges, draftDiffers, loadDraft, media, normalize, publishDraft, publishCheck, route, scheduleSave, startDraftWatch, signIn, signOut, signedInEmail, cantPublish, requestApproval, listSites, copyFilesToSite, filesOnOtherSites, DormaLib } from './store';
 import { takeFile, takenFrom, fromDorma, storedFiles } from './sharedlib';
+import { SYSTEM_NAME, SYSTEM_TABS, isSystem } from './dormax';
 import { sharing, dormaView, readDorma, dormaFoldersCard, sourceSwitch, dormaWait } from './sharedlibpanel';
 import { boardOnlyPerms, loginName, panelLevel, wordsOnly, WORD_KEYS, areaName } from './roles';
 import { panelTeam, panelRoles, panelChangeLog } from './teampanel';
@@ -237,14 +238,16 @@ PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed 
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
 const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","portfolio","clients","wishlists","pipeline","dish","social","contentPlan","campaigns","campaignResults","socialCarousel","socialCal","socialTemplates","socialVideo","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
-const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(Store.siteId&&DORMA_ONLY.has(k));
+/* Dorma X (dormax.js) is not a website: only the tabs of shared parts, nothing to publish or to view. */
+const inSystem=()=>isSystem(Store.siteId);
+const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(inSystem()&&!SYSTEM_TABS.has(k))&&!(Store.siteId&&DORMA_ONLY.has(k));
 const groupsShown=()=>GROUPS.map(g=>[g[0],g[1],g[2],g[3].filter(tabOk)]).filter(g=>g[3].length);
 /* Workspaces (workspaces.js): the sidebar and the tabs can show one kind of work only. Per person, in this browser. */
 const WS_KEY="dorma.workspace";
 const workspace=()=>{ let v=""; try { v=localStorage.getItem(WS_KEY)||""; } catch { /* storage blocked */ } return workspaceOf(v)?v:""; };
 function setWorkspace(id){ try { if (workspaceOf(id)) localStorage.setItem(WS_KEY,id); else localStorage.removeItem(WS_KEY); } catch { /* storage blocked */ } drawSide(); openPanel(Admin.panel); }
 const groupsInWs=()=>groupsForWorkspace(groupsShown(),workspace(),Admin.panel);
-const canMake=()=>panelLevel(Store.perms,"outline")==="edit"||panelLevel(Store.perms,"outline")==="publish"||["edit","publish"].includes(Store.perms&&Store.perms.blocks);
+const canMake=()=>!inSystem()&&(panelLevel(Store.perms,"outline")==="edit"||panelLevel(Store.perms,"outline")==="publish"||["edit","publish"].includes(Store.perms&&Store.perms.blocks));
 const firstTab=()=>(groupsShown()[0]||[0,0,0,["pages"]])[3][0];
 const groupOf=k=>GROUPS.find(g=>g[3].includes(k))||GROUPS[0];
 const lastSub={}, lastPart={}; // the last part opened in each shared tab (tabcombos.js)
@@ -327,7 +330,7 @@ async function renderAdmin(){
   if (tok!==renderTok) return; // a newer render started while the draft was loading
   app.textContent="";
   assetsApi=media();
-  applyTheme(Store.draft); document.title="Studio · "+(plain(Store.draft.site.brand)||"Site");
+  applyTheme(Store.draft); document.title="Studio · "+(inSystem()?SYSTEM_NAME:plain(Store.draft.site.brand)||"Site");
   const side=h("nav",{class:"adm-side","aria-label":"Studio sections"},h("a",{class:"brand",href:"#"+Store.draft.site.homePage},h("span",{class:"mark"}),"Studio"),
     siteSwitcher(wiz=>{ if (wiz) startWizard(); openPanel(tabOk("sites")?"sites":firstTab()); })); // which site this studio edits (sitespanel.js)
   const mnav=h("div",{class:"adm-mobile-nav"});
@@ -356,14 +359,14 @@ async function renderAdmin(){
   if (PE) PE.close(true);
   /* Edit on page: a tap in the live preview opens a side panel with that text or picture (pageedit.js); "Open full editor" there uses Wayfinding's goPick */
   PE=mountPageEdit($(".adm"),{lp:()=>LP,goPick:d=>WF&&WF.goPick(d),flowFields:flowItemSchema});
-  LP=mountLivePreview($(".adm"),{draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
+  LP=mountLivePreview($(".adm"),{noPages:inSystem(),draft:()=>Store.draft,where:()=>({panel:Admin.panel,sel:Admin.sel}),onChange:()=>updateTop(),onPick:d=>PE.open(d),onPickEnd:()=>PE.close(),onAct:a=>PE.act(a),onAddAt:g=>PE.addAt(g),pickGaps:()=>PE.gaps(),secInView,fullPage:t=>previewDraft(t),onGoto:k=>{ if (k&&PANELS.some(p=>p[0]===k)&&tabOk(k)) openPanel(k); }});
   Admin.undo=scope=>stepHistory(-1,scope); // Edit on page: the Undo on its toasts
   Admin.focusSec=id=>LP&&LP.focus(id);
   Admin.otherDesigns=(at,onDone)=>PE&&PE.designsFor(at,onDone); // Site map: Da Vinci on a section row (pageedit.js picker)
   Admin.lpMarks=(list,focus)=>LP&&LP.marks&&LP.marks(list,focus); // Language check: outline parts missing a language in the preview
   Admin.tryLive=build=>{ if (!LP||!LP.isOpen()) return; if (build) LP.override({build}); else if (Admin.tryOn) LP.override(null); Admin.tryOn=!!build; }; // a choice being tried (trypanel.js) also shows in the open Live preview
   if (WF) WF.stop();
-  WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),workspace,setWorkspace,cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
+  WF=mountWayfinding($(".adm"),{panels:PANELS.filter(p=>tabOk(p[0])),groups:groupsShown(),workspace,setWorkspace,system:inSystem(),cantPublish,requestApproval:()=>askApproval(),admin:Admin,store:{Store,draftDiffers},openPanel,lastSub:g=>lastSub[g],toast,viewSite,previewDraft,newMenu:canMake()?newMenu:null,
     publish:()=>doPublish(),
     fresh:()=>freshMenu(),
     preview:()=>LP&&LP.pick(),badges:()=>Badges,
@@ -405,13 +408,13 @@ function updateTop(){
   const diff=draftDiffers();
   top.textContent="";
   top.append(...[h("h1",{},h("span",{class:"crumb",text:groupOf(Admin.panel)[1]}),(PANELS.find(p=>p[0]===Admin.panel)||[])[1]||"Studio"),
-    Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
+    inSystem()?h("span",{class:"sk-tag",title:"These parts are shared by your sites. Nothing here is a website and nothing is published.",text:SYSTEM_NAME+" · shared parts"}):Store.siteId?h("span",{class:"sk-tag",title:"You are editing another site, not Dorma. Switch sites at the top of the side bar.",text:"Site: "+((Store.siteInfo&&Store.siteInfo.name)||Store.siteId)}):null,
     h("span",{class:"status "+(st==="saving"||st==="pending"?"saving":st==="error"||st==="conflict"?"err":Store.mode==="local"?"local":""),role:st==="conflict"?"button":"status",tabindex:st==="conflict"?"0":null,style:st==="conflict"?"cursor:pointer":null,title:st==="conflict"?"Choose what to do with the draft from another device":null,onclick:st==="conflict"?()=>Store.onConflict&&Store.onConflict():null},h("i"),label),
-    diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"The draft differs from the live site. See what changed since the last Publish",html:"<span class=\"nl\">Not live yet · </span>What changed?",onclick:()=>WF&&WF.openChanges()}):h("span",{class:"mono",text:"Live is up to date"}),
+    diff?h("button",{class:"mono wf-diff",type:"button",style:"color:var(--warn)",title:"The draft differs from the live site. See what changed since the last Publish",html:"<span class=\"nl\">Not live yet · </span>What changed?",onclick:()=>WF&&WF.openChanges()}):inSystem()?null:h("span",{class:"mono",text:"Live is up to date"}),
     tabOk("dish")&&Admin.panel!=="dish"?h("button",{class:"btn dish-btn",type:"button",title:"Dish of the Day: the team's board","aria-label":"Dish of the Day",html:IC.dish+'<span lang="ar">طبق اليوم</span>',onclick:()=>openPanel("dish")}):null, // the team board, one press away
     canMake()?newMenu():null,
-    previewMenu(),
-    diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
+    inSystem()?null:previewMenu(),
+    inSystem()?null:diff&&cantPublish().length?h("button",{class:"btn primary",type:"button",html:IC.up+"Send for approval",title:"Your role can't publish "+cantPublish().map(areaName).join(", ")+". The owner is told and publishes it.",onclick:()=>askApproval()}):
     h("button",{class:"btn primary",type:"button",disabled:!diff,html:IC.up+"Publish",onclick:()=>doPublish()}),
     WF?h("button",{class:"btn",type:"button",title:"How do I…? Common jobs in a few steps","aria-label":"How do I…?",text:"?",onclick:()=>WF.openHowto()}):null,
     moreMenu()].filter(Boolean)); // an empty slot (null) would show as the word "null"
@@ -448,8 +451,8 @@ function previewMenu(){
 function moreMenu(){
   return topMenu(h("button",{class:"btn top-more",type:"button",title:"More: reload fresh, site map","aria-label":"More",html:"<span aria-hidden=\"true\">⋯</span>"}),()=>[
     [IC.fresh,"Reload fresh","Load the studio or the live site straight from the server",()=>freshMenu()],
-    [IC.outline,"Site map","The whole site as pages and sections",()=>openPanel("outline")],
-    [IC.pv,debugOn()?"Turn debug mode off":"Debug mode",debugOn()?"The site shows without the debug cards again":"See on the page where everything comes from and what to fix. Only you see it",()=>{ if (debugOn()){ setDebug(false); toast("Debug mode off."); if (Admin.panel==="site") openPanel("site"); } else { setDebug(true); previewDraft(); } }]]);
+    inSystem()?null:[IC.outline,"Site map","The whole site as pages and sections",()=>openPanel("outline")],
+    inSystem()?null:[IC.pv,debugOn()?"Turn debug mode off":"Debug mode",debugOn()?"The site shows without the debug cards again":"See on the page where everything comes from and what to fix. Only you see it",()=>{ if (debugOn()){ setDebug(false); toast("Debug mode off."); if (Admin.panel==="site") openPanel("site"); } else { setDebug(true); previewDraft(); } }]]);
 }
 /* The "Visitors see …" line can be hidden, per site and Spotlight page, on this device. */
 const spotLineKey=()=>"dorma.spotLine"+(Store.siteId?"."+Store.siteId:"");
@@ -485,6 +488,7 @@ async function liveFresh(){
 /* Publish: first a check at the press (store.ts publishCheck): nothing new → say so; changes from another window or
    device, or a Publish made elsewhere → show what goes live and where it came from; only this window's changes → go. */
 async function doPublish(opened=false){
+  if (inSystem()){ toast("Dorma X is not a website, so there is nothing to publish. Your changes are saved."); return; }
   Store.pubStart=Date.now();
   const chk=await publishCheck();
   updateTop();
@@ -2647,7 +2651,7 @@ function panelMedia(body){
   let moved=0; D.media.forEach(m=>{ if (m&&m.kind==="article"&&m.path&&/\.pdf$/i.test(m.path)){ m.kind="pdf"; moved++; } }); if (moved) scheduleSave();
   LIB.sort="newest"; LIB.dupes=false; // every open starts newest first; other sorts stay one click away
   body.append(h("p",{class:"adm-intro",text:"Every image, video, background and article in one place, sorted into categories. Drag pictures onto a category to move them, tick several to move, hide or delete them together, and sort by size to find duplicates. Anything here can be picked wherever the studio asks for an image."}));
-  { const G=(styleDefaults(D),D.motion.deco);
+  if (!inSystem()){ const G=(styleDefaults(D),D.motion.deco);
     body.append(card("Pictures for the website",h("p",{class:"adm-intro",style:"margin:0",text:"In the Library, mark the pictures and videos that are approved for the site (open one → For the website, or tick several → For the website). \"Marked first\" only guides the automatic ones (Auto pictures, service covers and pop-ups, Build from a category, slides import), and uses a whole category when none of it is marked. \"Only marked, never others\" also covers pictures you picked by hand on pages, pop-ups and flows: an unmarked one is swapped for a marked one from its category, or the place is left empty. Your picks stay saved. Client logos you added by hand and News article covers always show. Site care → Health check lists every picture this affects."}),
       fieldsFor(G,[["picsMarked","select","Pictures the site may use",{options:OPT.picsMarked,aka:["only marked pictures","website approved pictures","for the website only"]}]]))); }
   /* Every new item needs a category: uploads, links, articles and scenes go into the one chosen here (the GitHub folder decides for GitHub files). */
@@ -2955,7 +2959,7 @@ function panelMedia(body){
   const optSlot=h("div"); const drawOpt=()=>optSlot.replaceChildren(optimizeCard(drawOpt));
   const draw0=draw; draw=()=>{ draw0(); drawOpt(); };
   drawCatEd();
-  body.append(...(Store.siteId?[dormaFoldersCard(()=>{ usage=mediaUsage(D); drawStrip(); drawFilters(); drawGrid(); drawDetail(); }),ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,h("div",{class:"lib-filters"},catDrop.el,catBtn),catEd,kinds,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
+  body.append(...(Store.siteId&&!inSystem()?[dormaFoldersCard(()=>{ usage=mediaUsage(D); drawStrip(); drawFilters(); drawGrid(); drawDetail(); }),ownCopiesCard(()=>{ drawGrid(); drawDetail(); })]:[]),bar,linkSlot,h("div",{class:"lib-filters"},catDrop.el,catBtn),catEd,kinds,filters,tools,bulk,countEl,grid,libPager,det,optSlot,Store.siteId?"":githubCard());
   draw();
   syncLibrary(true).then(n=>{ if (n){ touch(); } if (!missingReady(D).length) bar.querySelector(".add-ready")?.remove(); draw(); });
 }

@@ -174,7 +174,7 @@ export function mountLivePreview(root, api) {
   const fabOpen = h('button', { class: 'lp-fab-b', type: 'button', html: IC.pv + '<span>Preview</span>', title: 'Live preview here, at the section you are editing', 'aria-label': 'Open the live preview at the section you are editing', onclick: () => { const v = api.secInView && api.secInView(); if (v) { focusSec = v; sentGo = ''; } set({ open: true, min: false }); } });
   const fabFull = api.fullPage ? h('button', { class: 'lp-fab-b full', type: 'button', html: IC.full + '<span>Full page</span>', title: 'See the whole page full screen, starting at the section you are editing', 'aria-label': 'See the whole page full screen, starting at the section you are editing', onclick: () => api.fullPage(target()) }) : null;
   const fab = h('div', { class: 'lp-fab', role: 'group', 'aria-label': 'Preview' }, fabOpen, fabFull);
-  root.append(win, fab);
+  root.append(win); if (!api.noPages) root.append(fab);
 
   const active = () => win.isConnected && S.open && !S.min;
   /* What is being edited now: the page (or post, block…) and the section, as the preview would follow it */

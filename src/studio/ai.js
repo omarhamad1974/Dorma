@@ -17,6 +17,7 @@ import { DESCRIBE_KEYS, toText, fromText, defaultAction, translateFrom, requestB
 import { checkGlossary, notesSummary } from '../../supabase/functions/ai-write/glossary';
 import { svcRefRow, svcFor } from './svcrefsui';
 import { sheetNote } from './factsheetui';
+import { isSystem } from './dormax';
 import { lengthsCard, openLengths } from './lengthspanel';
 import { boxWords, rangeText } from './ailengths';
 
@@ -340,7 +341,7 @@ export function panelAI(body){
   body.append(voiceCard());
   body.append(card("What the AI should know",
     h("p",{class:"adm-intro",style:"margin:0",text:"Sent with every request. Facts about the company come only from the company fact sheet, these notes, the box you are writing in and the boxes around it. It never invents clients, projects, numbers or results, or says the company offers something the site doesn't; where a fact is missing it writes [To be supplied] so you can fill it in. With general industry knowledge on, it may also explain topics in general terms (for example how offset printing differs from digital)."}),
-    sheetNote(D), notesLeft(D),
+    isSystem(Store.siteId)?h("p",{class:"hint",style:"margin:0",text:"Dorma X has no company of its own: where a name belongs the AI writes {company}, and each site puts its own there."}):sheetNote(D), notesLeft(D),
     fieldsFor(D.ai,[
       ["brand","area","About the company: longer notes",{wide:true,hint:"Anything the fact sheet is too short for. The first 4,000 letters are read. Leave out anything private."}],
       ["arabic","area","Notes for the Arabic",{wide:true}],

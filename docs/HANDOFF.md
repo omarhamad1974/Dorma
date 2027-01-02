@@ -44,7 +44,9 @@ Code notes that belong to those plans:
 
 ## Recently done (Dec 2026 and Jan 2027)
 
-- **Dorma X phase 1: company fact sheet and template tidy** (2 Jan): each site has its own fact sheet (form and .md file) and the AI writes as that company; no instruction names Dorma any more (`factsheet.js`, `ai-write/company.ts`). 46 ready sections and 30 page starters that repeated others left the lists, none deleted (`blocks.js NEAR_COPIES`, `shownStarters`). Next: fill Dorma's own sheet, which Omar reviews.
+- **Dorma X phase 2: its own place** (2 Jan): the row `dorma-x` of the table `sites`, a private draft that is never published (studio and migration 0037 both refuse) and can't be deleted from the studio. Opens at `<Dorma address>/dorma-x/` (made by `scripts/sites.mjs`) or `?site=dorma-x#admin`, with only the tabs of shared parts (`dormax.js SYSTEM_TABS`). Omar makes it himself with one press in Site care → Other sites → **Set up Dorma X…**: services with texts, sentences and facts, general Library folders (same stored files, no copies), approved wording, icons. Dorma's name in a text became `{company}`; phase 3 must put the site's own name there. `listSites()` leaves it out; `SystemSite.row` has it.
+
+- **Dorma X phase 1: company fact sheet and template tidy** (2 Jan): each site has its own fact sheet (form and .md file) and the AI writes as that company; no instruction names Dorma any more (`factsheet.js`, `ai-write/company.ts`). 46 ready sections and 30 page starters that repeated others left the lists, none deleted (`blocks.js NEAR_COPIES`, `shownStarters`). Dorma's own sheet is ready as a file; Omar was asked whether to fill it in.
 
 - **Rolling billboard and Scratch to reveal** (31 Dec, stage 4, the last, of ChatGPT batch 3): carousel look `billboard` (`billboardsite.js`), section `scratch` (`scratch.js`).
 - **Puzzle and Gearbox** (31 Dec, stage 3 of ChatGPT batch 3): the checklist drawn as puzzle pieces (`look:'puzzle'`, `puzzle.js`), flow design `gears` with gears that really mesh (`flowshowmodel.js gearTrain`).
