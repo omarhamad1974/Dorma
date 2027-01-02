@@ -17,6 +17,7 @@ psql -d t -f supabase/tests/dish.sql                     # Dish of the Day: one 
 psql -d t -f supabase/tests/printcosts.sql              # print costs: the owner and roles with the area only (0034)
 psql -d t -f supabase/tests/contentplan.sql              # content plan: the Social area only, approving needs Publish (0036)
 psql -d t -f supabase/tests/dormax.sql                   # Dorma X: saved, never published, never deleted (0037)
+psql -d t -f supabase/tests/socialsites.sql              # Social on every site: one plan each (0039)
 ```
 
 Each step prints its label and the result; the expected refusals show as `ERROR: not allowed: …`.

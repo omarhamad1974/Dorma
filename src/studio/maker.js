@@ -95,7 +95,7 @@ const LOGO_SPOTS = [["tl","Top left"],["tc","Top centre"],["tr","Top right"],["b
 /** Colour styles. "site" uses the website's colours (Design › Colours and type); "custom" uses the three colours below it. */
 const STYLES = {
   site:   { label:"Website colours" },
-  blue:   { label:"Dorma blue",  bg:"#0072bc", bg2:"#003b6f", text:"#ffffff", accent:"#ffcb08" },
+  blue:   { label:"Blue and yellow",  bg:"#0072bc", bg2:"#003b6f", text:"#ffffff", accent:"#ffcb08" },
   night:  { label:"Night",       bg:"#040915", bg2:"#0b1630", text:"#eef2fa", accent:"#ffc93c" },
   light:  { label:"Light",       bg:"#f4f6fb", bg2:"#ffffff", text:"#0b1630", accent:"#0072bc" },
   yellow: { label:"Yellow pop",  bg:"#ffcb08", bg2:"#ffd84a", text:"#0b1630", accent:"#0072bc" },
@@ -398,7 +398,7 @@ const POST_TEMPLATES = [
     per:P3({layout:"full",format:"landscape",logoSpot:"tr"},{layout:"full",format:"square",logoSpot:"tr"},{layout:"full",format:"square",logoSpot:"tr"}) },
   { id:"bigidea", name:"Big idea", hint:"The whole picture, two or three big words over its top. Best with a calm sky or wall up there.", style:"site",
     per:P3({layout:"top",format:"square",logoSpot:"tr"},{layout:"top",format:"square",logoSpot:"tr"},{layout:"top",format:"square",logoSpot:"tr"}) },
-  { id:"announce", name:"Announcement", hint:"A big title on Dorma blue, the picture below.", style:"blue", eyebrow:T("News","جديد"),
+  { id:"announce", name:"Announcement", hint:"A big title on blue, the picture below.", style:"blue", eyebrow:T("News","جديد"),
     per:P3({layout:"poster",format:"square",logoSpot:"tr"},{layout:"poster",format:"portrait",logoSpot:"tr"},{layout:"poster",format:"portrait",logoSpot:"tr"}) },
   { id:"offer", name:"Offer", hint:"A slanted colour panel with CMYK stripes and a button.", style:"cmyk", cta:T("Request a quote","اطلب عرض سعر"),
     per:P3({layout:"stripe",format:"landscape",logoSpot:"tr"},{layout:"stripe",format:"square",logoSpot:"tr"},{layout:"stripe",format:"portrait",logoSpot:"tr"}) },

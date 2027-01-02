@@ -30,6 +30,8 @@ import { ARTS, COUNT_SECS, normalizeCount } from './occasions';
 import { emptyVideo, putVideo, bringBack, videoLabel, serviceVideo, pictureVideo } from './newvideo';
 import { videoSound } from './voicesound';
 import { voiceCard } from './voicepanel';
+import { takeFile, takenFrom } from './sharedlib';
+import { dormaView, readDorma, sharing } from './sharedlibpanel';
 import './maker.css';
 
 const MAX_BYTES = 25*1024*1024;
@@ -40,6 +42,15 @@ const siteLangs = () => { const l=Store.draft&&Store.draft.site.languages; retur
 const fmtS = s => (Math.round(s*10)/10).toFixed(1).replace(/\.0$/,"")+" s";
 const debounce = (fn,ms) => { let t=0; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
 const audioItems = D => (D.media||[]).filter(m=>m&&m.kind==="audio"&&!m.hidden&&m.category!==VOICE_CAT&&mediaUrl(m));   // voices are kept apart from music
+/* The tracks to choose from: this site's own, then Dorma's in the folders this site may use (taken into its Library when chosen). */
+const FROM="dorma:"; let askedDorma=false;
+const sharedTracks = D => { const v=dormaView(), mine=takenFrom(D); return v?audioItems(v).filter(m=>!mine.has(m.id)):[]; };
+const trackOptions = (D,redraw) => { if (sharing()&&!dormaView()&&!askedDorma){ askedDorma=true; void readDorma().then(ok=>{ if (ok) redraw(); }); }
+  return [["","No music"],...audioItems(D).map(m=>[m.id,plain(m.label)]),...sharedTracks(D).map(m=>[FROM+m.id,plain(m.label)+" (Dorma)"])]; };
+/** A chosen track as an item of this site's Library. */
+const pickTrack = (D,o) => { const id=String(o.music||""); if (!id.startsWith(FROM)) return; const m=sharedTracks(D).find(x=>x.id===id.slice(FROM.length)); o.music=m?takeFile(D,m).id:""; touch(); save(); };
+/** The start of a downloaded file's name: the company's. */
+const fileBrand = () => Store.siteId||"dorma";
 
 /* ---------- small fields ---------- */
 let fid=0;
@@ -168,7 +179,7 @@ function musicCard(v,{ title="Music", refresh, redraw }){
   const listen=h("audio",{controls:true,preload:"none",class:"mk-audio",src:v.music&&mediaItem(D,v.music)?mediaUrl(mediaItem(D,v.music)):null});
   return card(title,h("p",{class:"adm-intro",style:"margin:0",text:"Only music you upload to the Library (Music). Use tracks you have the right to use: social networks mute or remove videos with music they can't clear."}),
     h("div",{class:"fields"},
-      choice(v,"music","Track",[["","No music"],...tracks.map(m=>[m.id,plain(m.label)])],{onChange:()=>{ VS.audio={id:"",buf:null}; redraw(); },hint:tracks.length?"":"No music in the Library yet: upload a track."}),
+      choice(v,"music","Track",trackOptions(D,redraw),{onChange:()=>{ pickTrack(D,v); VS.audio={id:"",buf:null}; redraw(); },hint:tracks.length?"":"No music in the Library yet: upload a track."}),
       h("div",{class:"field"},h("label",{text:"Add a track"}),h("div",{class:"mk-row"},upBtn,up)),
       v.music?slider(v,"volume","Volume",{min:0,max:1,step:.05,fmt:x=>Math.round(x*100)+"%",onChange:refresh}):null,
       v.music?h("div",{class:"field"},h("label",{text:"Start the music at (seconds into the track)"}),(()=>{ const n=h("input",{type:"number",min:0,step:.5,value:v.musicStart}); n.addEventListener("input",()=>{ v.musicStart=Math.max(0,+n.value||0); save(); refresh(); }); return n; })()):null,
@@ -567,7 +578,7 @@ function panelVideo(body){
     function showResult(out,r){
       out.textContent="";
       const url=URL.createObjectURL(r.blob), vid=h("video",{src:url,controls:true,playsinline:true,class:"mk-video"});
-      const file=makerFileName(["dorma",r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
+      const file=makerFileName([fileBrand(),r.name,r.lang==="ar"?"ar":"",new Date().toISOString().slice(0,10)])+"."+r.ext;
       const saveB=h("button",{class:"btn primary",type:"button",html:IC.up+"Save to the Library and archive"});
       saveB.addEventListener("click",async()=>{ saveB.disabled=true;
         try { const m=await addToLibrary(new File([r.blob],file,{type:r.blob.type}),{kind:"video",label:r.name,category:MK().categories.video});
@@ -639,4 +650,4 @@ function savedCard(D,M,plan,a,redraw){
         h("button",{class:"btn sm danger",type:"button",text:"Remove",onclick:ev=>confirmInline(ev.currentTarget,"Remove from Saved? The file stays in the Library.",()=>{ M.archive.splice(M.archive.indexOf(a),1); save(); redraw(); },"Remove")}))));
 }
 
-export { videoFrom, countFields, musicCard, soundOf, audioType, modeOf, modeHint, recordModeField, panelVideo, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, fmtS };
+export { videoFrom, countFields, musicCard, soundOf, audioType, modeOf, modeHint, recordModeField, panelVideo, panelSaved, addToLibrary, musicUpload, buildVideo, scaledPlayer, musicBuffer, clipStartField, line, defaultName, MK, choice, chips, slider, colourRow, logoOptions, download, audioItems, trackOptions, pickTrack, fileBrand, fmtS };

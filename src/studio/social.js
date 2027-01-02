@@ -73,9 +73,27 @@ const SOCIAL_DEFAULTS = {
   posts: []                          // calendar entries, one per platform (see newEntry)
 };
 
-/** Fills gaps in saved social settings, so older saves keep working. */
-function normalizeSocial(s){
-  const out=JSON.parse(JSON.stringify(SOCIAL_DEFAULTS));
+/**
+ * The first Social settings of another company's site: its own address, name and services; nothing of Dorma's.
+ * @param {any} cfg its settings @param {string} [url] where its studio runs, used until Google and sharing has an address
+ */
+function startSocial(cfg,url=""){
+  const out=JSON.parse(JSON.stringify(SOCIAL_DEFAULTS)), site=(cfg&&cfg.site)||{}, tag=v=>{ const t=String(v||"").replace(/&/g," ").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean); return t.length?"#"+(/[a-z]/i.test(t[0])?t.map(w=>w[0].toUpperCase()+w.slice(1)).join(""):t.join("_")):""; };
+  const both=v=>T(tag(inLang(v,"en")),tag(inLang(v,"ar"))), name=isTx(site.brand)?site.brand:T(site.brand||"",""), c=(cfg&&cfg.company)||{}, short=isTx(c.short)&&(c.short.en||c.short.ar)?c.short:name;
+  out.siteUrl=String((site.seo||{}).siteUrl||"").trim()||url;
+  const cats=((cfg&&cfg.categories)||[]).filter(Boolean), roots=cats.filter(x=>!x.parent&&x.kind==="service").map(x=>x.id), main=cats.filter(x=>roots.includes(x.parent)&&!x.off).slice(0,8);
+  out.hashtags=[{ id:"h-brand", name:inLang(short,"en")||inLang(short,"ar")||"Company", topic:"all", tags:both(short) },
+    ...main.map(x=>{ const l=isTx(x.label)?x.label:T(x.label||"",""); return { id:"h-"+x.id, name:l.en||l.ar||x.id, topic:x.id, tags:both(l) }; }),
+    { id:"h-process", name:"Process", topic:"process", tags:T("#BehindTheScenes #HowWeWork","#خلف_الكواليس #طريقة_عملنا") }, { id:"h-blog", name:"Blog", topic:"blog", tags:T("#Tips","#نصائح") }];
+  out.platforms.linkedin.cta=T("Learn more:","لمعرفة المزيد:"); out.platforms.instagram.cta=T("Find out more through the link in our bio.","اعرف المزيد عبر الرابط في حسابنا.");
+  out.carousel.end=T("Talk to us.","تواصل معنا.");
+  out.rhythm=[{ id:"r-mon", day:1, label:T("Service","خدمة"), topics:["service"] },{ id:"r-wed", day:3, label:T("Project or process","مشروع أو مراحل العمل"), topics:["process","blog"] },{ id:"r-fri", day:5, label:T("Tip or article","نصيحة أو مقال"), topics:["blog"] }];
+  return out;
+}
+/** Fills gaps in saved social settings, so older saves keep working. base: what a new plan starts with (startSocial for another site).
+ * @param {any} s @param {any} [base] */
+function normalizeSocial(s,base=null){
+  const out=JSON.parse(JSON.stringify(base||SOCIAL_DEFAULTS));
   if (!isObj(s)) return out;
   s=JSON.parse(JSON.stringify(s));
   ["siteUrl","utm","bullet","weeks"].forEach(k=>{ if (s[k]!=null) out[k]=s[k]; });
@@ -338,6 +356,6 @@ function newEntry({date,platform,source="",label="",topic="other",status="planne
   return { id:entryId(), date, time, platform, status, topic, source, label, en, ar, image, format, slides, note:"", externalId:"", postedAt:"", url:"" };
 }
 
-export { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUSES, PLACEHOLDERS, TONES, SOCIAL_DEFAULTS, normalizeSocial,
+export { PLATFORMS, PLATFORM_NAME, FORMATS, formatOf, TOPICS, TOPIC_NAME, STATUSES, PLACEHOLDERS, TONES, SOCIAL_DEFAULTS, normalizeSocial, startSocial,
   inLang, stripMd, firstPara, headingSlides, isPlaceholder, pageTopic, socialSources, postLink, hashtagsFor, shorten, firstSentence, templateFor,
   buildCaption, buildSlides, slidesText, isoDay, parseDay, weekStart, weekday, calendarDays, nextRhythmDate, suggestSource, newEntry };

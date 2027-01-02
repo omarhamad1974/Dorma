@@ -4,7 +4,7 @@
    Everything runs in the browser: the picture is drawn with canvas, the video recorded with MediaRecorder and the
    music mixed with Web Audio. Settings and timing come from maker.js. */
 import { cueAt, cueText, SUB_SCALE } from './subtitles';
-import { mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
+import { BUILTIN_LOGO_COLOUR, lightLogoUrl, plain, mediaItem, mediaUrl, mediaNode, overlayFor, logoVersionUrl, versionUrl, hexRgb } from './core';
 import { CMYK, partAt, musicLevel, edgeMargins, lowRoom, topIsLight } from './maker';
 import { shownLetters } from './voiceover';
 import { brandFallback } from '../config';
@@ -984,10 +984,19 @@ async function drawFrames(svg,ratio,color,n=28){
   }
   return (await Promise.all(out)).filter(Boolean);
 }
+/** A company with no logo file shows its name instead, in the site's title font. */
+async function nameLogo(cfg,color){
+  const name=String(plain((cfg.site||{}).brand)||"").trim(); if (!name||typeof document==="undefined") return null;
+  const f=fontOf(700,120,(cfg.theme&&cfg.theme.type&&cfg.theme.type.display)||"Sora"); try { await document.fonts.load(f,name); } catch { /* the next font draws it */ }
+  const c=document.createElement("canvas"), g=c.getContext("2d"); g.font=f; c.width=Math.ceil(g.measureText(name).width)+24; c.height=170;
+  g.font=f; g.fillStyle=color; g.textBaseline="middle"; g.textAlign="center"; g.fillText(name,c.width/2,88); return { img:c, ratio:c.width/c.height, svg:"" };
+}
 /** Logo pictures for a look: the chosen version, or the white and colour logos for "auto". */
 async function loadLogos(cfg,choice,{frames=false,accent="#ffcb08"}={}){
   const L=(cfg.site&&cfg.site.logos)||{}, versions=L.versions||[];
-  const one=async id=>{ const v=versions.find(x=>x&&x.id===(id==="white"?L.white:id==="colour"?L.colour:id));
+  const bare=(cfg.site||{}).logoMode==="text"&&lightLogoUrl(cfg)===BUILTIN_LOGO_COLOUR; // no logo of its own: never another company's
+  const one=async id=>{ if (bare&&!versions.some(x=>x&&x.id===id)) return nameLogo(cfg,id==="colour"?((cfg.theme||{}).light||{}).heading||"#0b1630":"#ffffff");
+    const v=versions.find(x=>x&&x.id===(id==="white"?L.white:id==="colour"?L.colour:id));
     const svg=v&&typeof v.svg==="string"&&v.svg.trim().startsWith("<")?v.svg:"";
     let url=logoVersionUrl(cfg,id), ratio=svg?svgRatio(svg):0;
     if (svg){ ratio=ratio||3; url=svgUrl(sizedSvg(svg,ratio)); } else if (v&&!svg) url=versionUrl(cfg,v)||url;

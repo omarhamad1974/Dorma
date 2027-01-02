@@ -1366,7 +1366,9 @@ What each division writes about. Print & Production and the Agency each own thei
 
 **Each company has its own plan** (since 2 January 2027). Open another site in the studio and go to Social → Content plan: it starts empty, with that company's name, and the view **Company and pillars**. Boxes you leave empty follow the company fact sheet. **Get your pillars** offers four ways: **Suggest with the free AI**, **Show a ready set of eight**, **With Claude or ChatGPT** (copy the request, bring the answer back), or **Take over another company's plan**, which copies the pillars, topics and texts of, for example, Dorma's Agency division. The other plan stays as it is. You always tick what to keep.
 
-**Suggest topics** (in Topics) asks the free AI for six ideas for one pillar, in both languages, with their services. Tick the ones to add; they enter as ideas to approve. An approved article goes to the News and articles of the site you have open, in the category of the topic's first service. The Social calendar is still only in Dorma's studio.
+**Suggest topics** (in Topics) asks the free AI for six ideas for one pillar, in both languages, with their services. Tick the ones to add; they enter as ideas to approve. An approved article goes to the News and articles of the site you have open, in the category of the topic's first service. An approved social text goes into that site's own Social calendar.
+
+**Social on every site** (since 2 January 2027). Make a post, Video, Calendar and saved, and Social settings are in the studio of every website. Each site keeps its own posts, calendar and videos, and starts with its own name, address, services and hashtags. Pictures and videos show that company's logo, or its name when it has no logo file. Music comes from that site's Library, or from Dorma folders it may use. Record the voice in Video → Voiceover. Post now, its connections and Campaigns are still in Dorma's studio only: on another site, save the picture, copy the text and post it from the company's page.
 
 **Articles** (in the Content plan) takes approved topics all the way to the site, in three steps:
 

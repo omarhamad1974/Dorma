@@ -62,7 +62,7 @@ New part, or a part that changed: write its row in the area file, **not here**. 
 - Studio words: **saved section** (never block; data keys stay `blocks`), **pop-up** (never modal), **small line above the title** (never eyebrow), **site default** (never global), **step buttons (flows)**. Section folds (`sectionExtras`) use the Design tab names.
 - Every feature is fully controlled from the studio (no hard-coded content, colours or timings). Rare settings get `{adv:true}` so they sit in the closed Advanced box.
 - Text visitors see is bilingual `{ en, ar }`; Arabic is RTL and uses the Arabic font. Check both languages on phone width.
-- Each site has its own data: `Store.siteId` is `''` for Dorma, `dorma-x` for the shared system (no website), else another site (`?site=<id>`, table `sites`). Never share categories or Library between sites, except Dorma's folders that a site's owner chose (`sharedlib.js`) and what it took from Dorma X (`fromsystem.js`).
+- Each site has its own data, its own Content plan and its own Social plan: `Store.siteId` is `''` for Dorma, `dorma-x` for the shared system (no website), else another site (`?site=<id>`, table `sites`). Never share categories or Library between sites, except Dorma's folders that a site's owner chose (`sharedlib.js`) and what it took from Dorma X (`fromsystem.js`).
 - Studio wording is plain English for non-technical editors; deletions go through `askConfirm`.
 - Keep it light and static: no new paid services, no heavy frameworks. Free-tier libraries only.
 - Never invent clients, results or numbers in site content.

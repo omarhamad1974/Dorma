@@ -239,7 +239,7 @@ PANELS.push(["dish","Dish of the Day"]); GROUPS.push(["dish","Dish of the Day","
 PANELS.push(["team","People"],["roles","Permissions"],["changelog","Who changed what"]); GROUPS.push(["team","Team","team",["team","roles","changelog"]]);
 /* What the signed-in account may see: a tab is shown when its area is at least View (roles.js, enforced by the database). */
 /* Another site (?site=…): the tabs that belong to Dorma's business or to Dorma's own address stay with Dorma. */
-const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","portfolio","clients","wishlists","pipeline","dish","social","campaigns","campaignResults","socialCarousel","socialCal","socialTemplates","socialVideo","socialSaved","socialSet","team","roles","changelog","aiArchive"]);
+const DORMA_ONLY=new Set(["backups","seo","deliver","proposals","portfolio","clients","wishlists","pipeline","dish","campaigns","campaignResults","team","roles","changelog","aiArchive"]);
 /* Dorma X (dormax.js) is not a website: only the tabs of shared parts, nothing to publish or to view. */
 const inSystem=()=>isSystem(Store.siteId);
 const tabOk=k=>panelLevel(Store.perms,k)!=="none"&&!(inSystem()&&!SYSTEM_TABS.has(k))&&!(Store.siteId&&DORMA_ONLY.has(k));
@@ -3183,7 +3183,7 @@ function scheduleCard(p,redrawList){
   return card("When it shows",h("div",{class:"fields"},
     whenField(p,"publishAt","Show from (empty: as soon as it's published)","Before this time visitors don't see it; it appears by itself.",change),
     whenField(p,"hideAt","Hide after (optional)","For news that goes out of date: it comes down by itself.",change)),note,h("div",{style:"margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"},plan,
-    Store.siteId?null:h("button",{class:"btn sm",type:"button",html:IC.plus+"Make social posts",title:"Pictures for each network, captions and a short video from this post, in Social › Make a post",onclick:()=>{ if (!(p.id||p.slug)){ toast("Save the post first."); return; } openPost("post:"+(p.id||p.slug)); }})));
+    h("button",{class:"btn sm",type:"button",html:IC.plus+"Make social posts",title:"Pictures for each network, captions and a short video from this post, in Social › Make a post",onclick:()=>{ if (!(p.id||p.slug)){ toast("Save the post first."); return; } openPost("post:"+(p.id||p.slug)); }})));
 }
 function comingUp(D){
   const list=upcoming(D.posts); if (!list.length) return h("span");

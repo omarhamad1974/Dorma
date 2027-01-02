@@ -36,7 +36,7 @@ Omar's rules for the build: phase by phase, merge each one when it is done and t
 | 5 | Content pillars per company | **Done** 2 Jan. A plan for each site (`0038`); pillars from the free AI, a file, a ready set or another company's plan; topics from the free AI |
 | 6 | Blog pipeline: blog page and Home part in new sites, articles keep their service, approval in one go | Done 2 Jan: Content plan → Articles, Add the blog page |
 | 7 | One place for any .md file; marks on texts whose facts changed | **On hold** (Omar, 2 Jan) |
-| 9 | Carousel lines, voiceover, music and video tools on every site | **Next** (Omar, 2 Jan) |
+| 9 | Carousel lines, voiceover, music and video tools on every site | Done 2 Jan (`0039`); Post now and Campaigns stay Dorma only |
 
 Left out on purpose: a Library photo search by category (he dropped it, 2 Jan). Free web search through Gemini works only on 2.5 Flash-Lite (500 a day, checked 2 Jan).
 

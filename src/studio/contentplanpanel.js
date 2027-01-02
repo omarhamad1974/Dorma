@@ -202,7 +202,6 @@ function sendRow(t, p, go, redraw) {
     }, 'primary'), btn('Open News and articles', () => openPanel('blog'), 'ghost'));
     return;
   }
-  if (Store.siteId) { go.append(btn('Copy the text', () => { void navigator.clipboard.writeText([p.data.text.en, p.data.text.ar].filter(Boolean).join('\n\n')).then(() => toast('Copied'), () => toast('Could not copy')); }), h('span', { class: 'hint', text: 'The Social calendar is in Dorma\'s studio for now.' })); return; }
   const day = h('input', { type: 'date', value: today(), 'aria-label': 'Day in the calendar' });
   go.append(day, btn('Add to the calendar', async () => {
     await loadSocial();

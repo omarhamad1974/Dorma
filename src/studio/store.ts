@@ -15,7 +15,7 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 import { MEDIA_BUCKET, SUPABASE_ANON_KEY, SUPABASE_URL, online, siteParam } from '../config';
 import { notPublished } from './sitekits';
 import { normalize } from './data';
-import { normalizeSocial } from './social';
+import { normalizeSocial, startSocial } from './social';
 import { seoSlug } from './libtools';
 export { normalize };
 import { clone } from './core';
@@ -642,7 +642,12 @@ export async function backupExtras(): Promise<{ social: Config; proposals: Propo
 
 /* ---------- social plan (studio → Social) ----------
    Templates, hashtags, the weekly rhythm and the calendar live in their own editors-only row (social_plan),
-   so they are never published with the site. Until that table exists (or offline) they stay in this browser. */
+   so they are never published with the site. Until that table exists (or offline) they stay in this browser.
+   One plan per site (migration 0039): 'main' = Dorma, 'site:<id>' = another site, which starts from its own name and
+   services (social.js startSocial). */
+const planId = (): string => (Store.siteId ? 'site:' + Store.siteId : 'main');
+const planKey = (end = ''): string => 'dorma.social' + end + (Store.siteId ? '.' + Store.siteId : '');
+const planBase = (): Config => (Store.siteId ? startSocial(Store.draft, location.origin + location.pathname + '?site=' + Store.siteId) : null);
 export const Social = {
   data: null as Config,
   where: 'local' as 'db' | 'local',
@@ -661,20 +666,20 @@ export const Social = {
 function socialStatus(s: Status, msg = ''): void { Social.status = s; Social.message = msg; Social.listeners.forEach((f) => f()); }
 export async function loadSocial(): Promise<Config> {
   if (Social.data) return Social.data;
-  const local = LS.get('dorma.social');
+  const local = LS.get(planKey());
   if (Store.mode === 'db') {
-    let q = await db().from('social_plan').select('data, rev').eq('id', 'main').maybeSingle();
+    let q = await db().from('social_plan').select('data, rev').eq('id', planId()).maybeSingle();
     const hasRev = !q.error;
-    if (q.error) q = await db().from('social_plan').select('data').eq('id', 'main').maybeSingle(); // before 0025
+    if (q.error) q = await db().from('social_plan').select('data').eq('id', planId()).maybeSingle(); // before 0025
     const { data, error } = q as { data: { data: Config; rev?: number } | null; error: unknown };
     if (!error) {
-      Social.where = 'db'; Social.data = normalizeSocial(data ? data.data : local);
+      Social.where = 'db'; Social.data = normalizeSocial(data ? data.data : local, planBase());
       Social.rev = hasRev ? (data ? Number(data.rev) || 0 : 0) : null; Social.base = data ? clone(Social.data) : null;
       if (!data && local) scheduleSocialSave(); // a plan kept in this browser before the table existed moves in
       return Social.data;
     }
   }
-  Social.where = 'local'; Social.data = normalizeSocial(local);
+  Social.where = 'local'; Social.data = normalizeSocial(local, planBase());
   return Social.data;
 }
 export function scheduleSocialSave(): void {
@@ -690,12 +695,12 @@ export async function saveSocial(): Promise<void> {
     if (Social.where === 'db') {
       const out = clone(Social.data);
       if (Social.rev == null) { // no revision in the database yet: as before
-        const { error } = await db().from('social_plan').upsert({ id: 'main', data: out });
+        const { error } = await db().from('social_plan').upsert({ id: planId(), data: out });
         if (error) throw error;
       } else {
         const { data, error } = Social.rev === 0
-          ? await db().from('social_plan').insert({ id: 'main', data: out }).select('rev')
-          : await db().from('social_plan').update({ data: out }).eq('id', 'main').eq('rev', Social.rev).select('rev');
+          ? await db().from('social_plan').insert({ id: planId(), data: out }).select('rev')
+          : await db().from('social_plan').update({ data: out }).eq('id', planId()).eq('rev', Social.rev).select('rev');
         if (error && error.code !== '23505') throw error;
         if (error || !data || !data.length) { // another device saved the plan first
           Social.saving = false;
@@ -706,10 +711,10 @@ export async function saveSocial(): Promise<void> {
       }
       Social.base = out;
     }
-    LS.set('dorma.social', Social.data); // a copy in this browser too, so nothing is lost if the connection drops
+    LS.set(planKey(), Social.data); // a copy in this browser too, so nothing is lost if the connection drops
     socialStatus('saved');
   } catch {
-    LS.set('dorma.social', Social.data); socialStatus('error');
+    LS.set(planKey(), Social.data); socialStatus('error');
   }
   Social.saving = false;
   if (Social.queued) { Social.queued = false; void saveSocial(); }
@@ -718,14 +723,14 @@ export async function saveSocial(): Promise<void> {
 /** The social plan was saved from another device: keep both sets of edits, or load theirs and keep mine in this browser.
  *  true = combined (save again). */
 async function socialFromElsewhere(): Promise<boolean> {
-  const { data, error } = await db().from('social_plan').select('data, rev').eq('id', 'main').maybeSingle();
+  const { data, error } = await db().from('social_plan').select('data, rev').eq('id', planId()).maybeSingle();
   if (error || !data) { socialStatus('error'); return false; }
   const theirs = normalizeSocial((data as { data: Config }).data), rev = Number((data as { rev: number }).rev) || 0;
   const { value, clashes } = merge3(Social.base ? normalizeSocial(clone(Social.base)) : {}, clone(Social.data), theirs);
   if (!clashes.length) { patchInPlace(Social.data, value); Social.rev = rev; Social.base = clone(theirs); if (Social.watch) Social.watch('elsewhere'); return true; }
-  LS.set('dorma.socialMine', Social.data);
+  LS.set(planKey('Mine'), Social.data);
   patchInPlace(Social.data, theirs); Social.rev = rev; Social.base = clone(theirs); Social.queued = false; if (Social.watch) Social.watch('elsewhere');
-  LS.set('dorma.social', Social.data);
+  LS.set(planKey(), Social.data);
   socialStatus('error', 'The plan was changed on another device at the same place, so the newer plan is loaded. Your version is kept in this browser.');
   return false;
 }
@@ -971,7 +976,7 @@ export const Delivery = { data: null as Config, where: 'local' as 'db' | 'local'
 export async function loadDelivery(): Promise<Config> {
   const local = LS.get('dorma.delivery');
   if (Store.mode === 'db') {
-    const { data, error } = await db().from('delivery_plan').select('data').eq('id', 'main').maybeSingle();
+    const { data, error } = await db().from('delivery_plan').select('data').eq('id', planId()).maybeSingle();
     if (!error) { Delivery.where = 'db'; Delivery.data = data ? data.data : local || { targets: [] }; return Delivery.data; }
   }
   Delivery.where = 'local'; Delivery.data = local || { targets: [] };
