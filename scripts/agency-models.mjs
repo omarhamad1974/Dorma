@@ -1,6 +1,7 @@
 /* Makes the eight 3D objects of the agency's services (public/library/3d-models/*.glb): pencil, camera, phone, laptop,
    clapperboard, megaphone, magnifier and speech bubble. Dorma's own shapes, drawn here from numbers: nothing to license.
-   Run:  node scripts/agency-models.mjs          (needs Playwright's Chromium once, for the pictures on the screens)
+   Also the acrylic wall plaque (acrylic-wall-plaque.glb), a product with room for any company's logo.
+   Run:  node scripts/agency-models.mjs          (add names, such as plaque, to make only those; needs Playwright's Chromium once, for the pictures on the screens)
    Then: node scripts/agency-models-stills.mjs   (the .webp picture beside each model, drawn by the site's own 3D code)
    Units are about 10 cm. Front = +z, up = +y. A material called ARTWORK_… can carry another picture (turn3d.js modelParts). */
 import fs from 'fs';
@@ -10,7 +11,7 @@ const OUT = new URL('../public/library/3d-models/', import.meta.url).pathname;
 /* ---------- colours: the print's blue, magenta and yellow, with ink and paper ---------- */
 const MAT = {
   blue: ['#0072bc', .35], pink: ['#ed0677', .35], sun: ['#ffcb08', .38], ink: ['#1d2027', .5], soft: ['#2c313b', .6], paper: ['#f6f3ec', .55], white: ['#ffffff', .45],
-  metal: ['#c9ced6', .15], steel: ['#8d949f', .2], wood: ['#ecc795', .8], glass: ['#123a63', .02], clear: ['#cfe9fb', .02, .22], keys: ['#3a404c', .7],
+  metal: ['#c9ced6', .15], steel: ['#8d949f', .2], wood: ['#ecc795', .8], glass: ['#123a63', .02], clear: ['#cfe9fb', .02, .22], keys: ['#3a404c', .7], plate: ['#e4f2f8', .08, .13], rim: ['#9fd0e4', .08, .5],
 };
 
 /* ---------- small vector help ---------- */
@@ -90,6 +91,8 @@ const ART = {
   camera: [600, 400, r(0, 0, 600, 400, '#bfe3f7') + c(450, 110, 52, Y) + `<path d="M0 330L170 150 290 270 400 180 600 350V400H0z" fill="${B}"/><path d="M0 400L120 290 250 370 360 300 600 400z" fill="#0b3f69"/>` + `<path d="M40 90V40H90M510 40h50v50M560 310v50h-50M90 360H40v-50" fill="none" stroke="#fff" stroke-width="8"/>` + r(240, 150, 120, 90, 'none') + `<rect x="240" y="155" width="120" height="90" fill="none" stroke="${Y}" stroke-width="6"/>` + c(70, 66, 10, K)],
   board: [900, 620, r(0, 0, 900, 620, I) + [206, 412].map((y) => r(36, y, 828, 5, '#5d6472')).join('') + r(448, 212, 5, 200, '#5d6472') + `<g font-family="Arial, sans-serif" font-weight="700" font-size="42" fill="#c9ced6"><text x="40" y="70">PROD.</text><text x="40" y="268">SCENE</text><text x="484" y="268">TAKE</text><text x="40" y="474">DATE</text></g>` + r(220, 88, 560, 58, B, 29) + `<g font-family="Arial, sans-serif" font-weight="700" font-size="118" fill="#fff"><text x="230" y="380">1</text><text x="690" y="380" fill="${Y}">1</text></g>` + r(220, 492, 380, 48, K, 24)],
   bubble: [900, 620, r(0, 0, 900, 620, B) + [250, 450, 650].map((x, i) => c(x, 310, 62, [W, W, Y][i])).join('')],
+  plaque: [650, 400, '<g transform="scale(.5)">' + r(0, 0, 1300, 800, W) + `<g transform="translate(650 262)"><circle cx="-62" r="118" fill="${B}"/><circle cx="62" r="118" fill="${Y}"/><path d="M0-100.4a118 118 0 0 1 0 200.8a118 118 0 0 1 0-200.8z" fill="${K}"/></g>`
+    + `<g text-anchor="middle" font-family="Arial, 'DejaVu Sans', sans-serif" font-weight="700" fill="${I}"><text x="650" y="546" font-size="116" letter-spacing="5">YOUR LOGO</text><text x="650" y="690" font-size="96">شعارك</text></g></g>`], // about the size it shows at, so the letters stay smooth
 };
 
 /* ---------- the objects ---------- */
@@ -163,6 +166,14 @@ const OBJECTS = {
     return { blue: bubble(3, 2, .62, .42, .12), sun: put(bubble(1.75, 1.15, .42, .36, .1, 1), [1.1, -1.05, -.62], [0, -8, 0]), pink: put(love(.03, .28, .09), [1.55, 1.02, .16], [0, -14, 12]), ink: [.5, 0, -.5].flatMap((y, i) => (i === 1 ? put(block(1.02, .13, .05, .06, .015), [1.1, -1.05, -.43], [0, -8, 0]) : [])),
       ['ARTWORK_Bubble_face|bubble']: put(face(A), [0, 0, .213]) };
   },
+  /* 60 x 40 cm: a white printed panel on a clear sheet, held off the wall by four metal fixings */
+  plaque() {
+    const sheet = slab(roundRect(6, 4, .14), .1, .016, 3), side = (v) => Math.abs(v.n[2]) < .9, plate = [], rim = [];
+    for (let i = 0; i < sheet.length; i += 3) { const t = sheet.slice(i, i + 3); (t.every(side) ? rim : plate).push(...t); }
+    const at = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * 2.68, y * 1.68]), on = (z, t) => at.flatMap(([x, y]) => put(t, [x, y, z], [90, 0, 0]));
+    return { white: put(block(4.94, 3.04, .07, .06, .014), [0, 0, .083]), ['ARTWORK_Plaque_face|plaque']: put(face(roundRect(4.88, 3, .05)), [0, 0, .119]), plate, rim,
+      steel: on(-.56, puck(.13, .5, .015, 40)), metal: on(.05, lathe([[0, 0], [.19, 0], [.19, .09], [.16, .12], [0, .12]], 48)), ink: on(.16, puck(.055, .014, .003, 6)) };
+  },
 };
 
 /* ---------- writing a .glb ---------- */
@@ -192,4 +203,5 @@ function glb(parts, art) {
 const { chromium } = createRequire(import.meta.url)('playwright'), browser = await chromium.launch(), page = await browser.newPage(), art = {};
 for (const [k, [w, h, inner]] of Object.entries(ART)) { await page.setViewportSize({ width: w, height: h }); await page.setContent(`<style>body{margin:0}svg{display:block}</style>${svg(w, h, inner)}`); art[k] = await page.screenshot({ type: 'jpeg', quality: 86 }); }
 await browser.close();
-for (const [name, make] of Object.entries(OBJECTS)) { const b = glb(make(), art), f = `${OUT}agency-${name}.glb`; fs.writeFileSync(f, b); console.log(`agency-${name}.glb`, b.length); }
+const FILE = { plaque: 'acrylic-wall-plaque' }, only = process.argv.slice(2);
+for (const [name, make] of Object.entries(OBJECTS)) { if (only.length && !only.includes(name)) continue; const b = glb(make(), art), f = `${FILE[name] || 'agency-' + name}.glb`; fs.writeFileSync(OUT + f, b); console.log(f, b.length); }

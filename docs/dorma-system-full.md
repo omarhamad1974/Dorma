@@ -530,7 +530,7 @@ Whole looks with their own opening, services, detail, work, cards and contact, h
 Ordinary sections also have **Modern designs** (`sec.fresh`), chosen section by section, so older pages never change by themselves.
 
 ### 3D
-- **46 ready models**: products (roll-up, booth, bag, box, mug, van, sign…), eight objects for agency services, shapes, and four illustrated machines.
+- **47 ready models**: products (roll-up, acrylic wall plaque, booth, bag, box, mug, van, sign…), eight objects for agency services, shapes, and four illustrated machines.
 - The user's own **artwork** goes on each surface; a visitor can see **their own logo** on it, and the logo stays on their device.
 - Uploads: `.glb`, without Draco or Meshopt compression.
 

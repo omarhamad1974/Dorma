@@ -1,5 +1,5 @@
 /* ================= READY 3D MODELS (pure) =================
-   Products Dorma makes, eight objects for the agency's services (made by scripts/agency-models.mjs), shapes and machines, as .glb files in public/library/3d-models/ (each with a .webp picture of itself beside it).
+   Products Dorma makes, eight objects for the agency's services (made by scripts/agency-models.mjs, like the acrylic wall plaque), shapes and machines, as .glb files in public/library/3d-models/ (each with a .webp picture of itself beside it).
    They reach a Library in the category "3D models": by themselves on Dorma's own site (syncLibrary), or with one press of
    "Add the ready 3D models" on any site. Sizes are approximate: the models are for showing, not production drawings.
    parts: what turn3d.js modelParts() reads from each file (tests/models3d.test.ts checks they still agree). On the surfaces in CURVED the shape is measured along the curve, so a picture is not squeezed there. */
@@ -43,6 +43,7 @@ export const READY_MODELS = [
   M('branded-cap', 390312, 'Cap', 'كاب', 'Front print', 'طباعة أمامية', [P('Cap_Front', 'Front', 1.174)]),
   M('branded-ceramic-mug', 140780, 'Ceramic mug', 'مج سيراميك', 'About 10 cm high', 'ارتفاع حوالي 10 سم', [P('Mug_Wrap', 'Around the mug', 1.551)]),
   M('acrylic-award', 82728, 'Acrylic award', 'درع أكريليك', 'About 16 × 27 cm', 'حوالي 16 × 27 سم', [P('Award_Plate', 'Plate', 2.067)]),
+  M('acrylic-wall-plaque', 163388, 'Acrylic wall plaque', 'لوحة أكريليك حائطية', 'About 60 × 40 cm', 'حوالي 60 × 40 سم', [P('Plaque_face', 'Plaque', 1.627)]),
   M('premium-pos-display', 232020, 'Counter product display', 'ستاند منتجات للكاونتر', 'About 47 × 27 × 45 cm', 'حوالي 47 × 27 × 45 سم', [P('POS_Header', 'Header', 1.457)]),
   M('folding-carton', 184772, 'Folding carton', 'علبة كرتون قابلة للطي', 'Product packaging', 'تغليف المنتجات', [P('Carton_Front', 'Front and back', 0.635), P('Carton_Sides', 'Sides', 0.414)]),
   M('hanging-signage', 133904, 'Hanging sign', 'لافتة معلقة', 'About 90 × 90 cm', 'حوالي 90 × 90 سم', [P('Hanging_Sign', 'All four sides', 1.956)]),
