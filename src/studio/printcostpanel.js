@@ -6,6 +6,8 @@ import { h } from './core';
 import { PrintCosts, loadPrintCosts, schedulePrintCosts } from './store';
 import { IC, Admin, card, toast } from './admin';
 import { askConfirm } from './confirmdlg';
+import { takeFile } from './anyfile';
+import { fileHere } from './anyfilepanel';
 import { printVoice } from './printvoicepanel';
 import { LISTS, LIST_KEYS, PARTS, PER, RULES, OFF_FOR, JOB_KINDS, JOB_BLANK, isBlankJob, usualMargin, JOB_STARTS, TABLE_QTYS, num, nums, fmt, cleanRow, cleanCosts, cleanJob, startRows, shownRows, paperName, costed, costOf,
   priceJob, priceTable, jobWords, writeCosts, readCosts, mergeCosts, costChanges, addHistory, readDate, sayDate } from './printcost';
@@ -29,6 +31,7 @@ export function panelPrintCosts(body) {
   void loadPrintCosts().then(() => {
     if (PrintCosts.missing) { box.textContent = ''; box.append(h('p', { class: 'hint', text: 'Your costs could not be loaded, so they can\'t be shown or changed now. Reload the studio and try again.' })); return; }
     V.job = readJob(); V.again = !isBlankJob(V.job); V.voice = printVoice({ costs: C, job: () => V.job, use: (job) => { V.job = job; keepJob(); if (V.view === 'job') draw(); } }); if (!shownRows(C().papers).length && !shownRows(C().materials).length) V.view = 'costs';
+    V.file = takeFile('costs'); if (V.file && editable()) V.view = 'costs';
     draw();
   });
   function draw() {
@@ -153,8 +156,10 @@ function fileCard(redraw) {
   const paste = h('textarea', { rows: 3, placeholder: 'Or paste the filled file here', 'aria-label': 'Paste the filled file' });
   paste.addEventListener('input', () => { if (/^\s*#+\s/m.test(paste.value) && paste.value.length > 60) preview(paste.value, 'the pasted text'); });
   const has = LIST_KEYS.some((k) => C()[k].length);
-  return card('Fill in a file, or read one back', h('p', { class: 'hint', text: 'The file asks what each thing costs you, with the date. Read it back here when it is filled in. Reading it again later updates the costs it holds and keeps the older list below.' }),
+  const el = card('Fill in a file, or read one back', h('p', { class: 'hint', text: 'The file asks what each thing costs you, with the date. Read it back here when it is filled in. Reading it again later updates the costs it holds and keeps the older list below.' }),
     h('div', { class: 'pc-row' }, h('button', { type: 'button', class: 'btn sm primary', text: 'Read a filled file', onclick: () => inp.click() }), h('button', { type: 'button', class: 'btn sm', text: has ? 'Download with my costs' : 'Download the empty file', onclick: () => download(writeCosts(C()), 'print-costs' + (C().rules.date ? '-' + C().rules.date : '') + '.md') }), inp), paste, out);
+  if (V.file) { const w = V.file; V.file = null; fileHere('costs', el, preview, w); }
+  return el;
   function preview(text, name) {
     const r = readCosts(text), keys = LIST_KEYS.filter((k) => r.counts[k]); out.textContent = '';
     if (!keys.length && !Object.keys(r.costs.rules).length) { out.append(h('p', { class: 'ai-warn', text: 'No costs found in ' + name + '. Use the file from Download, and keep its headings and column titles.' })); return; }

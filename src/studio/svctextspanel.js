@@ -99,6 +99,7 @@ function serviceCard(D, c, r, two, refOf) {
   const parts = () => [refPart(D, c, refOf, markRef), ...PARTS.map((p) => partRow(D, c, p, two))];
   det.addEventListener('toggle', () => { if (det.open) UI.open.add(c.id); else UI.open.delete(c.id); if (det.open && !built) { built = true; det.append(...parts()); } });
   det.append(h('summary', {}, h('span', { class: 'st-name' }, h('b', { text: '\u00a0'.repeat(r.depth * 2) + r.en }), r.ar ? ' · ' : null, r.ar ? h('span', { dir: 'rtl', lang: 'ar', text: r.ar }) : null),
+    c.wrote ? h('span', { class: 'miss-badge lv-warn', text: 'Needs an update', title: 'A fact of this service changed after its texts were written' }) : null,
     gaps ? h('span', { class: 'miss-badge st-missing', text: gaps + (gaps === 1 ? ' text missing' : ' texts missing') }) : h('span', { class: 'miss-badge st-ok', text: 'Complete' }), refMark,
     h('button', { class: 'btn sm', type: 'button', text: 'Go there', title: 'Opens this service in Services and categories', onclick: (e) => { e.preventDefault(); goToService(c, 'text'); } })));
   if (det.open) { built = true; det.append(...parts()); }
@@ -151,12 +152,12 @@ function partRow(D, c, part, two) {
     aiBtn.querySelector('span').textContent = done ? 'Again' : 'Write with AI';
   };
   const aiLine = h('div', { class: 'lc-ai', hidden: true });
-  let before = null;
+  let before = null, mark = null; // the text, and its "Needs an update" mark, as they were
   const aiBtn = h('button', { class: 'btn sm lc-aibtn', type: 'button', html: SPARK + '<span>Write with AI</span>', onclick: () => runAi('') });
   async function runAi(note) {
     if (!aiEnabled()) { toast('Write with AI is switched off. Switch it on in Writing help → AI writer.'); return; }
     const cur = get(), again = !!(cur.en.trim() && (!two || cur.ar.trim())) || !!note;
-    if (before === null) before = clone(c[key] ?? null);
+    if (before === null) { before = clone(c[key] ?? null); mark = c.wrote ? clone(c.wrote) : null; }
     aiBtn.disabled = true; aiLine.hidden = false; aiLine.replaceChildren(h('span', { class: 'ai-note', text: 'Writing…' }));
     const got = await writePart(D, c, part, { again, note, two });
     aiBtn.disabled = false;
@@ -168,7 +169,7 @@ function partRow(D, c, part, two) {
       h('div', { class: 'lc-ai-acts' }, noteIn,
         h('button', { class: 'btn sm', type: 'button', text: 'Again', title: 'Writes this text again, with your note', onclick: () => runAi(noteIn.value.trim() || 'Write it differently.') }),
         h('button', { class: 'btn sm', type: 'button', text: 'Undo', title: 'Puts this text back as it was', onclick: () => {
-          if (before == null) delete c[key]; else c[key] = clone(before); before = null; touch();
+          if (before == null) delete c[key]; else c[key] = clone(before); before = null; if (mark) c.wrote = mark; touch();
           const v = get(); ['en', 'ar'].forEach((l) => { if (boxes[l]) { boxes[l].el.value = v[l]; boxes[l].upd(); } }); state(); aiLine.hidden = true; } })));
   }
   const cols = h('div', { class: 'lc-pair' + (two && key !== 'label' ? '' : key === 'label' ? '' : ' one') }, box('en'), two ? box('ar') : null);

@@ -35,7 +35,7 @@ Omar's rules for the build: phase by phase, merge each one when it is done and t
 | 10 | Reference finder: a free AI proposes references per service or category with their sources, the admin picks; general knowledge on or off and a choice of AI (free, or Claude) on each step; the same for pillars, topics and articles | **Done** 2 Jan. The free AI names pages it knows and the studio opens each one; Wikipedia search; real web search goes through a file for Claude or ChatGPT, because Google's free search may not be used to collect links |
 | 5 | Content pillars per company | **Done** 2 Jan. A plan for each site (`0038`); pillars from the free AI, a file, a ready set or another company's plan; topics from the free AI |
 | 6 | Blog pipeline: blog page and Home part in new sites, articles keep their service, approval in one go | Done 2 Jan: Content plan → Articles, Add the blog page |
-| 7 | One place for any .md file; marks on texts whose facts changed | **On hold** (Omar, 2 Jan) |
+| 7 | One place for any .md file; marks on texts whose facts changed | **Done** 2 Jan: Import from a file → Any file; Missing texts → Needs an update. All phases are done |
 | 9 | Carousel lines, voiceover, music and video tools on every site | Done 2 Jan (`0039`); Post now and Campaigns stay Dorma only |
 
 Left out on purpose: a Library photo search by category (he dropped it, 2 Jan). Free web search through Gemini works only on 2.5 Flash-Lite (500 a day, checked 2 Jan).

@@ -1,0 +1,19 @@
+/* Import from a file → any file (anyfilepanel.js) */
+.af-box{display:flex;flex-direction:column;gap:12px}
+.af-drop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px;border:1px dashed var(--faint);border-radius:10px}
+.af-box.over .af-drop{border-color:var(--accent);background:var(--glass)}
+.af-or{color:var(--muted);font-size:.84rem}
+.af-paste{display:grid;gap:8px;justify-items:start}
+.af-paste[hidden]{display:none}
+.af-paste textarea{width:100%}
+.af-list{display:grid;gap:8px}
+.af-list:empty{display:none}
+.af-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--faint);border-radius:9px;background:var(--glass)}
+.af-row.done{opacity:.75}
+.af-what{display:grid;gap:2px;min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
+.af-do{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.af-do select{max-width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--faint);background:var(--field-bg);color:var(--fg)}
+.af-say{color:var(--muted);font-size:.84rem}
+@media (hover:none){.af-or{display:none}}
+/* room under the last buttons, so the bars at the bottom of a phone never cover them */
+@media (max-width:760px){.af-slot{padding-bottom:120px}}

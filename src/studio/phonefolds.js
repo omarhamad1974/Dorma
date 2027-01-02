@@ -4,7 +4,7 @@
 export const PHONE_FOLDS = {
   categories: ['your services tree at a glance', 'service texts', 'library folders'],
   health: { all: true, but: ['site connection'] },
-  langcheck: { all: true, but: ['fill everything'] },
+  langcheck: { all: true, but: ['fill everything', 'services to check', 'articles to check', 'texts with an older'] },
   missing: { all: true, but: [] },
   style: ['site styles', 'site at a glance', 'styles', 'palettes', 'site style or custom'],
   theme: ['fine-tune', 'matching extra', 'my colours', 'text colours', 'carousels and heroes'],

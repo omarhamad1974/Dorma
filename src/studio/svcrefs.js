@@ -393,7 +393,7 @@ export function applyWritten(cfg, rows, { arabic = true, fillOnly = false } = {}
   const before = new Map(); let n = 0;
   rows.filter((r) => r.use).forEach((r) => {
     const c = byId.get(r.id); if (!c) return;
-    if (!before.has(c)) before.set(c, { label: c.label, text: c.text, short: c.short, desc: c.desc });
+    if (!before.has(c)) before.set(c, { label: c.label, text: c.text, short: c.short, desc: c.desc, wrote: c.wrote });
     if (r.part === 'nameAr') { if (r.ar && r.ar.trim()) { c.label = { en: labelOf(c), ar: r.ar.trim() }; n++; } return; }
     const k = KEY[r.part], cur = pairOf(c[k]);
     /* fillOnly: words already written stay as they are; only the empty language is filled */
@@ -401,5 +401,5 @@ export function applyWritten(cfg, rows, { arabic = true, fillOnly = false } = {}
     const v = { en: pick(cur.en, r.en), ar: arabic ? pick(cur.ar, r.ar) : cur.ar };
     if (v.en || v.ar) { c[k] = v; n++; }
   });
-  return { n, undo: () => before.forEach((b, c) => { ['label', 'text', 'short', 'desc'].forEach((k) => { if (b[k] === undefined) delete c[k]; else c[k] = b[k]; }); }) };
+  return { n, undo: () => before.forEach((b, c) => { ['label', 'text', 'short', 'desc', 'wrote'].forEach((k) => { if (b[k] === undefined) delete c[k]; else c[k] = b[k]; }); }) };
 }

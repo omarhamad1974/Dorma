@@ -5,6 +5,7 @@ import { h, uid } from './core';
 import { card, toast, touch } from './admin';
 import { labelOf } from './libcats';
 import { download } from './svcrefsui';
+import { fileHere } from './anyfilepanel';
 import { missingLines, sentencesTemplate, readSentences, matchSentences, addSentences } from './sentencesfile';
 
 let lastUndo = null; // the last file brought in, until the next one or a reload
@@ -39,5 +40,5 @@ export function sentencesCard(D, redraw) {
         } }) : null,
         h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: () => { pv.textContent = ''; } })));
   }
-  return box;
+  fileHere('sentences', box, preview); return box;
 }
