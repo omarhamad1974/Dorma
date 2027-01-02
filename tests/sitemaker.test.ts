@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { STARTER, SECTION_TYPES, normalize } from '../src/studio/data';
 import { ALL, canJoin, switchDepth, switchRoot, workPictures, MAKER_STYLES, hasGroups, FEELS, OPENINGS, briefFrom, buildWebsite, cleanBrief, leafServices, leftOut, makeHomes, planPages, rootsFor } from '../src/studio/sitemaker';
-import { OBJECTS } from '../src/studio/sitemakerwords';
+import { OBJECTS, STORY } from '../src/studio/sitemakerwords';
 import { styleServices } from '../src/studio/stylekit';
 import { syncServices } from '../src/studio/followservice';
-import { readyModel } from '../src/studio/readymodels';
+import { READY_MODELS, readyModel } from '../src/studio/readymodels';
 
 const T = (en: string, ar = '') => ({ en, ar });
 const NAMES: [string, string][] = [['design', 'Graphic design'], ['copy', 'Copywriting'], ['photo', 'Photography'], ['web', 'Websites'], ['social', 'Social media'], ['video', 'Video production'], ['seo', 'SEO']];
@@ -93,6 +93,7 @@ describe('the whole site', () => {
   it('another company’s site takes no phone, logo or address from this one', () => {
     const s = build(c, { ...b, own: false }); expect(s.site.contact).toMatchObject({ phone: '', whatsapp: '', email: '' }); expect(s.site.logo || '').toBe(''); expect(JSON.stringify(s)).not.toContain('+20 100');
   });
+  it('every agency object has its words and a place in the story', () => { const all = READY_MODELS.map((r: any) => r.path.match(/(agency-[a-z-]+)\.glb/)).filter(Boolean).map((m: any) => m[1]).sort(); expect(Object.keys(OBJECTS).sort()).toEqual(all); expect([...STORY].sort()).toEqual(all); });
   it('every object in the word list is a ready model', () => { Object.keys(OBJECTS).forEach((k) => expect(readyModel('3d-models/' + k + '.glb'), k).toBeTruthy()); });
 });
 

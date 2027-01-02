@@ -20,7 +20,7 @@ describe('sections with 3D models', () => {
     c.media[0].skins = { a: { media: 'z' } }; expect(modelOf(c, BOOTH)!.skins).toBeTruthy(); expect(modelOf(c, 'm9')!.id).toBe('m9');
   });
   it('every ready design points at models that exist and is not reported as a missing picture', () => {
-    const paths = new Set(READY_MODELS.map((r) => r.path)), made = TEMPLATES.filter((t: any) => /^(model-|turn-models)/.test(t.id)); expect(made.length).toBe(10);
+    const paths = new Set(READY_MODELS.map((r) => r.path)), made = TEMPLATES.filter((t: any) => /^(model-|turn-models)/.test(t.id)); expect(made.length).toBe(12);
     const sections = made.map((t: any, i: number) => ({ id: 's' + i, ...(blankSection as any)(t.type), type: t.type, ...t.make() }));
     sections.forEach((s: any) => [s.model, ...[...(s.stops || []), ...(s.items || [])].map((x: any) => x.model)].filter(Boolean).forEach((m) => expect(paths.has(m), m).toBe(true)));
     const c: any = normalize({ pages: [{ id: 'home', title: 'Home', sections }], media: [] } as any); expect((mediaSlots as any)(c).filter((x: any) => x.key === 'model' && x.state === 'missing')).toEqual([]);
@@ -36,9 +36,9 @@ describe('sections with 3D models', () => {
     c.categories[2].model = 'deleted'; delete c.categories[3].model; expect(serviceModel(c, 'sg')).toMatch(/lightbox/);
     expect(modelForWords('Paper bags')).toMatch(/bag/); expect(modelForWords('Legal advice')).toBe('');
     /* the agency's own services, and print work whose names come close */
-    const fits: any = { 'Creative & Design': 'pencil', 'Graphic Design & Identity': 'pencil', 'Copy & Script Writing': 'speech-bubble', 'Photography & Videography': 'camera', 'Digital Marketing': 'megaphone', 'Websites & Mobile Apps': 'laptop', 'Social Media Management': 'phone', 'Video Editing & Motion Graphics': 'clapperboard', SEO: 'magnifier' };
+    const fits: any = { 'Creative & Design': 'pencil', 'Graphic Design & Identity': 'pencil', 'Copy & Script Writing': 'speech-bubble', 'Photography & Videography': 'camera', 'Digital Marketing': 'megaphone', 'Websites & Mobile Apps': 'laptop', 'Social Media Management': 'post-calendar', 'Video Editing & Motion Graphics': 'video-editor', SEO: 'magnifier' };
     Object.entries(fits).forEach(([w, m]) => expect(modelForWords(w), w).toBe(`3d-models/agency-${m}.glb`));
-    Object.entries({ 'Content creation': 'ring-light', 'Content calendar': 'post-calendar', 'Podcasts': 'microphone', 'Marketing strategy': 'light-bulb', 'Social Media Management': 'phone', 'Video Editing': 'clapperboard' }).forEach(([w, m]) => expect(modelForWords(w), w).toBe(`3d-models/agency-${m}.glb`));
+    Object.entries({ 'Content creation': 'ring-light', 'Content calendar': 'post-calendar', 'Podcasts': 'microphone', 'Marketing strategy': 'light-bulb', 'Social media ads': 'phone', 'Motion Graphics': 'clapperboard' }).forEach(([w, m]) => expect(modelForWords(w), w).toBe(`3d-models/agency-${m}.glb`));
     ['Digital Printing', 'Outdoor Signs', 'Exhibition Booths', 'Packaging', 'Promotional Giveaways'].forEach((w) => expect(modelForWords(w), w).not.toMatch(/agency/));
   });
   it('the service menu fills itself and its services open', () => {

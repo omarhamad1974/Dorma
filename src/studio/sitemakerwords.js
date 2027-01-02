@@ -38,9 +38,33 @@ export const OBJECTS = {
     pt('The search', 'البحث', 'Page titles that match what people type.', 'عناوين صفحات تطابق ما يكتبه الناس.', [0.066, 0.65, 0.306, 0, 0.061, 0.998]),
     pt('The answer', 'الإجابة', 'Content that answers the question directly.', 'محتوى يجيب عن السؤال مباشرة.', [0.379, -0.029, 0.306, 0.046, -0.041, 0.998]),
     pt('The links', 'الروابط', 'Paths inside the site that lead visitors on.', 'مسارات داخل الموقع تقود الزائر إلى ما يهمه.', [0.818, -0.562, 0.329, 0.826, 0.427, 0.367])] },
+  'agency-light-bulb': { stop: [T('It starts with a thought.', 'تبدأ بفكرة.'), T('We look for the one idea worth building on.', 'نبحث عن الفكرة التي تستحق أن نبني عليها.')], points: [
+    pt('The question', 'السؤال', 'What do you want people to understand?', 'ما الذي تريد أن يفهمه الناس؟', [-0.149, -0.615, 0.187, 0, 0, 1]),
+    pt('The idea', 'الفكرة', 'One clear thought that everything else follows.', 'فكرة واضحة يتبعها كل شيء آخر.', [0.0, 0.081, 0.433, 0, 0, 1]),
+    pt('Where it can go', 'إلى أين تصل', 'The same idea, ready for print, screen and street.', 'الفكرة نفسها، جاهزة للطباعة والشاشة والشارع.', [0.454, 0.587, 0.03, 0, 0, 1])] },
+  'agency-ring-light': { stop: [T('We film it up close.', 'نصوّرها عن قرب.'), T('Short videos and pictures made for the phone.', 'فيديوهات قصيرة وصور معدّة للهاتف.')], points: [
+    pt('The light', 'الإضاءة', 'Soft and even, so the subject stands out.', 'ناعمة ومتوازنة ليبرز الموضوع.', [-0.346, 0.617, -0.031, 0, 0, 1]),
+    pt('The frame', 'الكادر', 'Upright, the way people hold their phones.', 'بالطول، كما يمسك الناس هواتفهم.', [-0.011, 0.351, -0.062, 0, 0, 1]),
+    pt('The set', 'موقع التصوير', 'A tripod, a light and a phone.', 'حامل وإضاءة وهاتف.', [-0.011, -0.356, -0.062, 0, 0, 1])] },
+  'agency-microphone': { stop: [T('It finds its voice.', 'تجد صوتها.'), T('A script read by a voice that suits it.', 'نص يقرؤه صوت يناسبه.')], points: [
+    pt('The voice', 'الصوت', 'Chosen to match who you are talking to.', 'نختاره بما يناسب من تخاطبهم.', [-0.008, 0.386, 0.221, 0, 0, 1]),
+    pt('The script', 'النص', 'Written to be heard, not read.', 'مكتوب ليُسمع لا ليُقرأ.', [-0.122, -0.074, 0.237, 0, 0, 1]),
+    pt('The sound', 'المؤثرات', 'Music and effects that leave room for the words.', 'موسيقى ومؤثرات تترك مساحة للكلمات.', [0.441, 0.307, 0.022, 0, 0, 1])] },
+  'agency-video-editor': { stop: [T('It comes together in the edit.', 'تكتمل في المونتاج.'), T('Clips, sound and titles, cut until they flow.', 'لقطات وصوت وعناوين نرتّبها حتى تنساب.')], points: [
+    pt('The cut', 'المونتاج', 'Every clip in its place, and nothing extra.', 'كل لقطة في مكانها ولا شيء زائد.', [-0.596, -0.644, 0.36, 0, 0.7, 0.71]),
+    pt('The look', 'الألوان', 'Colours and titles that match your brand.', 'ألوان وعناوين تتوافق مع علامتك.', [-0.229, 0.241, -0.254, 0, 0, 1]),
+    pt('The versions', 'النسخ', 'Wide, square and upright, from the same film.', 'عرضي ومربع وطولي من الفيلم نفسه.', [0.71, 0.547, -0.089, 0, 0, 1])] },
+  'agency-post-calendar': { stop: [T('It gets a date.', 'يصبح لها موعد.'), T('A month of posts, planned before it starts.', 'منشورات شهر كامل نخطط لها قبل أن يبدأ.')], points: [
+    pt('The plan', 'الخطة', 'What goes out, on which day and why.', 'ماذا ننشر، وفي أي يوم، ولماذا.', [-0.526, 0.559, 0.137, 0, 0.17, 0.98]),
+    pt('The mix', 'التنويع', 'Pictures, videos and questions, in turn.', 'صور وفيديوهات وأسئلة بالتناوب.', [-0.35, 0.202, 0.295, 0, 0.17, 0.98]),
+    pt('The follow-up', 'المتابعة', 'We see what people liked, then plan the next month.', 'نرى ما أعجب الناس ثم نخطط للشهر التالي.', [0.35, -0.444, 0.394, 0, 0.17, 0.98])] },
+  'agency-post-cards': { stop: [T('It becomes a post.', 'تصبح منشوراً.'), T('A picture, a line under it and a reason to stop.', 'صورة، وسطر تحتها، وسبب للتوقف عندها.')], points: [
+    pt('The picture', 'الصورة', 'Made to be understood at a glance.', 'تُفهم من النظرة الأولى.', [0.0, 0.285, 0.114, 0, 0, 1]),
+    pt('The caption', 'النص المرافق', 'A few words in your own tone.', 'كلمات قليلة بأسلوبك.', [0.063, -0.511, 0.13, 0, 0, 1]),
+    pt('The replies', 'الردود', 'Comments and messages are part of the work.', 'التعليقات والرسائل جزء من العمل.', [0.59, 0.59, 0.314, -0.14, 0, 0.99])] },
 };
 /** The order in which the objects tell the story of an idea. */
-export const STORY = ['agency-pencil', 'agency-speech-bubble', 'agency-camera', 'agency-clapperboard', 'agency-laptop', 'agency-phone', 'agency-magnifier', 'agency-megaphone'];
+export const STORY = ['light-bulb', 'pencil', 'speech-bubble', 'camera', 'ring-light', 'microphone', 'video-editor', 'clapperboard', 'laptop', 'post-cards', 'post-calendar', 'phone', 'magnifier', 'megaphone'].map((x) => 'agency-' + x);
 
 /* the words of the pages: creative = the services are the agency's kind, plain = any other business */
 const BANK = {
