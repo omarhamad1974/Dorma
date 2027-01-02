@@ -80,6 +80,12 @@ export function modeColours(theme, id, light) {
   const surface = { ...c, ...(light ? { deep: day } : {}) };
   return { colours: c, surface, base: st && st.base ? surface[st.base] : '' };
 }
+/** Which footer logo reads on a page: a page style with its own ground stands its foot on the dark colour in both modes (tablesite.js applySkin). */
+export function footTone(theme, id, light) {
+  const st = styleOf(id);
+  if (!st || !st.base) return light ? 'light' : 'dark';
+  return lum(styleColours(theme || {}, id).deep) < 0.4 ? 'dark' : 'light';
+}
 /** Does this style paint with colours that are not the site's? */
 export const ownStyleColours = (theme, id) => { const st = STYLES.find((x) => x.id === id), t = (isObj(theme) && isObj(theme[id])) ? theme[id] : {}; return !!st && !t.site && (!!st.own || ['pop', 'paper', 'deep', 'ground', 'extra'].some((k) => hex(t[k]))); };
 const AUTO = { pressHero: 'paper', pressIntro: 'paper', pressState: 'paper', pressFan: 'pop', pressSheets: 'paper', pressCards: 'pop', pressFollow: 'paper', pressContact: 'deep',
