@@ -58,7 +58,7 @@ import { finderSection } from './findersite';
 import { PRESS_SECTIONS, pressContact } from './presssite'; // the On press look (stylekit.js)
 import { STREET_SECTIONS, streetContact } from './streetsite'; // the On the street look (stylekit.js)
 import { darkOpening } from './openings';
-import { STYLE_OPENERS, styleOf } from './stylekit';
+import { STYLE_OPENERS, footTone, styleOf } from './stylekit';
 import { SCREEN_SECTIONS, screenContact } from './screensite'; // On screen
 import { SHOW_SECTIONS, showContact } from './showsite'; // On show
 import { WALL_SECTIONS, wallContact } from './wallsite'; // On the wall
@@ -186,7 +186,7 @@ function renderSite(cfg,pageId){
   }
   if (!heroFirst && page.layout!=="console"){ if (first&&first.dv==="open"&&!crumbs) main.classList.add("dv-first"); else if (first&&first.type==="turn3d"&&!crumbs) main.classList.add("t3-first"); else if (first&&["printReveal","cmykReveal","sceneFactory","sceneHub","sceneEcosystem","scenePhysical","sceneUpdate"].includes(first.type)&&first.size==="opening"&&!crumbs) main.classList.add("pw-lead"); else main.style.paddingTop=crumbs?"150px":"110px"; } // an opening made by Da Vinci: its own background runs up behind the header (freelayout.css)
   if (crumbs) main.classList.add("has-crumbs");
-  const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",siteMode(cfg)==="light"?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
+  const fp=((cfg.site.logos||{}).places||{}).footer, footLogo=fp&&fp.show?logoNode(cfg,"footer",footTone(cfg.theme,page.skin,siteMode(cfg)==="light"),{alt:cfg.site.brand||"",cls:"foot-logo"}):null;
   if (spot){
     app.append(h("div",{class:"spot-page"+(sections.length===1&&first.type==="spotCover"?" spot-solo":""),"data-spot":page.id},spot.top,main,spot.foot,spot.cont));
     if (hiddenBy({pages:[page]})&&!Site.preview&&!document.querySelector('meta[name="robots"]')) document.head.append(h("meta",{name:"robots",content:"noindex","data-for":"spotlight"})); // the next page takes it away again
@@ -267,7 +267,7 @@ function toneHeader(cfg,head){
   /* Design → Header, logo and menus → Logo: each place has its own version for dark pages, light pages and (header) over a hero */
   const bl=head.querySelector(".brand-logo"); if (bl) bl.replaceChildren(logoNode(cfg,"header",skinLogo()?skinLogo():!dark?"light":overDark?"hero":"dark",{alt:cfg.site.brand||""}));
   const ml=head.querySelector(".menu-logo"); if (ml) ml.replaceWith(logoNode(cfg,"menu",dark?"dark":"light",{alt:cfg.site.brand||"",cls:"menu-logo"}));
-  const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",light?"light":"dark",{alt:cfg.site.brand||"",cls:"foot-logo"}));
+  const fl=$(".site-foot .foot-logo"); if (fl) fl.replaceWith(logoNode(cfg,"footer",footTone(cfg.theme,skinOf(),light),{alt:cfg.site.brand||"",cls:"foot-logo"}));
   const b=head.querySelector(".mode-pill"); if (b){ const l=ui(light?"Switch to dark mode":"Switch to light mode"); b.innerHTML=light?MOON:SUN; b.setAttribute("aria-label",l); b.title=l; }
 }
 /** Switches the site between dark and light in place (no reload) and remembers the visitor's choice. */
