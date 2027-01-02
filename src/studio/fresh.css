@@ -227,6 +227,7 @@
 .fr.fr-ticket .cta.fr-c{border-radius:0;-webkit-mask:radial-gradient(circle clamp(18px,2.4vw,34px) at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle clamp(18px,2.4vw,34px) at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle clamp(18px,2.4vw,34px) at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle clamp(18px,2.4vw,34px) at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
 .fr.fr-ticket .cta.fr-c{padding-inline:clamp(52px,7vw,110px)}
 .fr.fr-ticket .cta::before{content:"";position:absolute;inset:clamp(12px,1.4vw,20px) clamp(34px,4vw,56px);border:2px dashed var(--fg);opacity:.35;pointer-events:none}
+@media (max-width:599px){.fr.fr-ticket .cta.fr-c{padding-inline:38px}.fr.fr-ticket .cta::before{inset-inline:26px}.fr.fr-ticket .cta .cta-b:is(.cta-l,.cta-xl){padding-inline:16px;gap:10px}.fr.fr-ticket .cta .cta-b .wa-bi{margin-inline-end:0}}
 .fr.fr-line .cta{border-top:3px solid var(--fg);padding-top:clamp(26px,4vw,56px)}
 .fr.fr-line .cta-txt{flex:1 1 60%}
 .fr.fr-line .cta .display{max-width:none;font-size:calc(clamp(2.6rem,8.2vw,8.6rem) * var(--ts-h,1));text-decoration:underline;text-decoration-color:var(--fr1);text-decoration-thickness:.09em;text-underline-offset:.12em}
