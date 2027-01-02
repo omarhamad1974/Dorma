@@ -8,6 +8,8 @@
    action "articleTopics": a few article ideas for a service that the site hasn't covered yet.
    Pure code (no Deno or network), so it runs in the edge function and in the vitest tests alike. */
 // @ts-ignore Deno needs the .ts ending; the studio's TypeScript check (which also reads this file for the tests) doesn't allow it
+import { arabicStyle } from './arabicstyle.ts';
+// @ts-ignore (Deno wants the extension)
 import { callIt, whoFor, whoIs, arabicName, sheetBlock, type Company } from './company.ts';
 // @ts-ignore (Deno wants the extension)
 import { cut, cleanUrls, TUNE, factsRule, generalRule, svcRefRule, refLines, tidy, LIMITS, GAP, GAP_AR, type RefPage } from './prompt.ts';
@@ -120,7 +122,8 @@ export function articleSystem(r: ArticleRequest): string {
       'You translate the article below into natural Modern Standard Arabic for Arabic readers: not word for word, but saying the same thing with the same facts.',
       'Some paragraphs carry marks. Keep them: a paragraph that starts with "## " is a heading and stays one line starting with "## "; a list keeps one line per item, each starting with "- ", with the same number of items; keep the web address of a [link](address) unchanged; keep **bold** and > quote marks.',
       `Keep EXACTLY the same number of paragraphs, in the same order, so the sections line up one to one. Keep every placeholder such as ${GAP} as ${GAP_AR}.`,
-      'Keep brand and product names as written. Do not add or remove information.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''));
+      'Keep brand and product names as written. Do not add or remove information.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''),
+      arabicStyle());
   } else {
     rules.push(r.general ? generalRule(r.company) : factsRule('the topic, the notes, the brand notes, the category reference and the reference pages'));
     rules.push(`LANGUAGE. Write in ${langName}.`);
@@ -142,6 +145,7 @@ export function articleSystem(r: ArticleRequest): string {
     const tone = TUNE.tone.options.find((o) => o[0] === r.tone);
     rules.push(tone && tone[2] ? tone[2] : 'Tone: clear, practical and confident. Short sentences. Speak to the reader as "you". Lead with a concrete client need.');
     rules.push('SOURCES. Quotes: never invent a quote or attribute words to a person. Reference pages are for facts and terms only: write in your own words and never present another company\'s claims, clients, prices or results as this company\'s own.');
+    if (r.lang === 'ar') rules.push(arabicStyle());
     if (r.lang === 'ar') rules.push('ARABIC. Write for Arabic readers, in natural Modern Standard Arabic, with Arabic punctuation.' + (arabicName(r.company) ? ' ' + arabicName(r.company) : ''));
     if (r.avoid) rules.push(`AVOID these words and phrases: ${r.avoid}`);
     if (r.arabic && r.lang === 'ar') rules.push(`ARABIC NOTES from the editor: ${r.arabic}`);
